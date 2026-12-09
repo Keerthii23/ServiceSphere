@@ -1,29 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+import { api } from './api';
+
 const readSession = () => {
   try { return JSON.parse(localStorage.getItem('servicesphere.session') || 'null'); }
   catch { return null; }
 };
-
-async function api(path, { token, ...options } = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options?.headers
-    }
-  });
-  const raw = await response.text();
-  let body = null;
-  try { body = raw ? JSON.parse(raw) : null; } catch { body = raw; }
-  if (!response.ok) {
-    const message = typeof body === 'string' ? body : body?.message || body?.error || `Request failed (${response.status})`;
-    throw new Error(message);
-  }
-  return body;
-}
 
 function App() {
   const [session, setSession] = useState(readSession);
