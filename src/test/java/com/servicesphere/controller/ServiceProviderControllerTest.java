@@ -84,6 +84,8 @@ class ServiceProviderControllerTest {
     @Test
     void returnsCurrentProvidersOwnProfile() {
         User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(user.getId()).thenReturn(12L);
         ServiceProvider provider = mock(ServiceProvider.class);
         ServiceProviderResponse expected = response();
         when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
@@ -121,6 +123,7 @@ class ServiceProviderControllerTest {
     @Test
     void createsProfileForAuthenticatedProvider() {
         User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
         ServiceProviderRequest request = new ServiceProviderRequest();
         ServiceProvider provider = mock(ServiceProvider.class);
         ServiceProviderResponse expected = response();
@@ -148,10 +151,7 @@ class ServiceProviderControllerTest {
     }
 
     private User providerUser() {
-        User user = mock(User.class);
-        when(user.getId()).thenReturn(12L);
-        when(user.getRole()).thenReturn("PROVIDER");
-        return user;
+        return mock(User.class);
     }
 
     private ServiceProviderResponse response() {
