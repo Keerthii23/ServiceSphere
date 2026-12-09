@@ -10,7 +10,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 import com.servicesphere.entity.ServiceCategory;
 import com.servicesphere.entity.ServiceProvider;
@@ -25,7 +25,6 @@ class RepositoryQueryTest {
     @Autowired private ServiceProviderRepository providerRepository;
 
     private User providerUser;
-    private ServiceCategory cleaning;
 
     @BeforeEach
     void setUp() {
@@ -36,7 +35,7 @@ class RepositoryQueryTest {
         providerUser.setRole("PROVIDER");
         entityManager.persist(providerUser);
 
-        cleaning = new ServiceCategory("Cleaning", "Home cleaning", null);
+        ServiceCategory cleaning = new ServiceCategory("Cleaning", "Home cleaning", null);
         entityManager.persist(cleaning);
 
         ServiceCategory inactive = new ServiceCategory("Inactive", "Hidden category", null);
