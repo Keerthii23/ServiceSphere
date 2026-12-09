@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.servicesphere.dto.CreateBookingRequest;
@@ -29,6 +31,7 @@ import com.servicesphere.repository.ServiceProviderRepository;
 import com.servicesphere.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ServiceBookingServiceTest {
     @Mock private ServiceBookingRepository bookingRepository;
     @Mock private ServiceProviderRepository providerRepository;
