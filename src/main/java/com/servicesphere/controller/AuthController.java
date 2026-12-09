@@ -1,4 +1,3 @@
-
 package com.servicesphere.controller;
 
 import java.util.Map;
@@ -34,9 +33,21 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> register(
             @Valid @RequestBody RegisterRequest request) {
+        return registerResponse(request, false);
+    }
 
+    @PostMapping("/register/provider")
+    public ResponseEntity<?> registerProvider(
+            @Valid @RequestBody RegisterRequest request) {
+        return registerResponse(request, true);
+    }
+
+    private ResponseEntity<?> registerResponse(
+            RegisterRequest request, boolean provider) {
         try {
-            User user = userService.registerUser(request);
+            User user = provider
+                    ? userService.registerProviderUser(request)
+                    : userService.registerUser(request);
 
             RegisterResponse response = new RegisterResponse(
                     user.getId(),
@@ -44,16 +55,11 @@ public class AuthController {
                     user.getEmail(),
                     user.getPhone(),
                     user.getRole(),
-                    user.getCreatedAt()
-            );
+                    user.getCreatedAt());
 
-            return ResponseEntity
-                    .status(HttpStatus.CREATED)
-                    .body(response);
-
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException exception) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
+            return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(exception.getMessage());
         }
     }
@@ -61,27 +67,19 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequest request) {
-
         try {
             LoginResponse response = userService.loginUser(request);
             return ResponseEntity.ok(response);
-
         } catch (IllegalArgumentException exception) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(exception.getMessage());
         }
     }
 
     @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(
-            Authentication authentication) {
-
-        return ResponseEntity.ok(
-                Map.of(
-                        "email", authentication.getName(),
-                        "authenticated", true
-                )
-        );
+    public ResponseEntity<?> getCurrentUser(Authentication authentication) {
+        return ResponseEntity.ok(Map.of(
+                "email", authentication.getName(),
+                "authenticated", true));
     }
 }

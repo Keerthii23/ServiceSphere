@@ -1,4 +1,3 @@
-
 package com.servicesphere.service;
 
 import java.util.Locale;
@@ -32,56 +31,47 @@ public class UserService {
 
     @Transactional
     public User registerUser(RegisterRequest request) {
+        return registerWithRole(request, "CUSTOMER");
+    }
 
+    @Transactional
+    public User registerProviderUser(RegisterRequest request) {
+        return registerWithRole(request, "PROVIDER");
+    }
+
+    private User registerWithRole(RegisterRequest request, String role) {
         String normalizedEmail = request.getEmail()
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException(
-                    "Email is already registered"
-            );
+            throw new IllegalArgumentException("Email is already registered");
         }
 
         User user = new User();
-
         user.setFullName(request.getFullName().trim());
         user.setEmail(normalizedEmail);
-
-        // Hash the password before storing it.
-        user.setPassword(
-                passwordEncoder.encode(request.getPassword())
-        );
-
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setPhone(request.getPhone());
-        user.setRole("CUSTOMER");
+        user.setRole(role);
 
         return userRepository.save(user);
     }
 
     @Transactional(readOnly = true)
     public LoginResponse loginUser(LoginRequest request) {
-
         String normalizedEmail = request.email()
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Invalid email or password"
-                ));
+                        "Invalid email or password"));
 
-        // Compare the entered password with the stored BCrypt hash.
-        if (!passwordEncoder.matches(
-                request.password(),
-                user.getPassword())) {
-
-            throw new IllegalArgumentException(
-                    "Invalid email or password"
-            );
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new IllegalArgumentException("Invalid email or password");
         }
 
-        // Generate JWT after successful authentication.
         String token = jwtService.generateToken(user.getEmail());
 
         return new LoginResponse(
@@ -90,7 +80,6 @@ public class UserService {
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
-                user.getRole()
-        );
+                user.getRole());
     }
 }
