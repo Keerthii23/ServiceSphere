@@ -22,6 +22,8 @@ import com.servicesphere.mapper.ServiceProviderMapper;
 import com.servicesphere.repository.UserRepository;
 import com.servicesphere.service.ServiceProviderService;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/providers")
 public class ServiceProviderController {
@@ -110,7 +112,7 @@ public class ServiceProviderController {
     // Create a provider profile
     @PostMapping("/profile")
     public ResponseEntity<ServiceProviderResponse> createProviderProfile(
-            @RequestBody ServiceProviderRequest request) {
+            @Valid @RequestBody ServiceProviderRequest request) {
 
         String email = SecurityContextHolder.getContext()
                 .getAuthentication()
