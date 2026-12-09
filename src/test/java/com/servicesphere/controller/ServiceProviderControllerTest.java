@@ -1,0 +1,163 @@
+package com.servicesphere.controller;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.servicesphere.dto.ServiceProviderRequest;
+import com.servicesphere.dto.ServiceProviderResponse;
+import com.servicesphere.entity.ServiceProvider;
+import com.servicesphere.entity.User;
+import com.servicesphere.mapper.ServiceProviderMapper;
+import com.servicesphere.repository.UserRepository;
+import com.servicesphere.service.ServiceProviderService;
+
+@ExtendWith(MockitoExtension.class)
+class ServiceProviderControllerTest {
+    @Mock private ServiceProviderService providerService;
+    @Mock private ServiceProviderMapper providerMapper;
+    @Mock private UserRepository userRepository;
+    @InjectMocks private ServiceProviderController controller;
+
+    @BeforeEach
+    void authenticate() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("provider@example.com", "token"));
+    }
+
+    @AfterEach
+    void clearSecurityContext() { SecurityContextHolder.clearContext(); }
+
+    @Test
+    void returnsVerifiedProvidersAsResponseDtos() {
+        ServiceProvider provider = mock(ServiceProvider.class);
+        ServiceProviderResponse expected = response();
+        when(providerService.getVerifiedProviders()).thenReturn(List.of(provider));
+        when(providerMapper.toResponse(provider)).thenReturn(expected);
+
+        var result = controller.getVerifiedProviders();
+
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals(List.of(expected), result.getBody());
+    }
+
+    @Test
+    void returnsAvailableProvidersAsResponseDtos() {
+        ServiceProvider provider = mock(ServiceProvider.class);
+        ServiceProviderResponse expected = response();
+        when(providerService.getAvailableProviders()).thenReturn(List.of(provider));
+        when(providerMapper.toResponse(provider)).thenReturn(expected);
+
+        var result = controller.getAvailableProviders();
+
+        assertEquals(List.of(expected), result.getBody());
+    }
+
+    @Test
+    void returnsProviderById() {
+        ServiceProvider provider = mock(ServiceProvider.class);
+        ServiceProviderResponse expected = response();
+        when(providerService.getProviderById(7L)).thenReturn(provider);
+        when(providerMapper.toResponse(provider)).thenReturn(expected);
+
+        var result = controller.getProviderById(7L);
+
+        assertEquals(expected, result.getBody());
+        verify(providerService).getProviderById(7L);
+    }
+
+    @Test
+    void returnsCurrentProvidersOwnProfile() {
+        User user = providerUser();
+        ServiceProvider provider = mock(ServiceProvider.class);
+        ServiceProviderResponse expected = response();
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.getProviderByUserId(12L)).thenReturn(provider);
+        when(providerMapper.toResponse(provider)).thenReturn(expected);
+
+        var result = controller.getMyProviderProfile();
+
+        assertEquals(expected, result.getBody());
+    }
+
+    @Test
+    void deniesCustomerAccessToProviderProfile() {
+        User customer = providerUser();
+        customer.setRole("CUSTOMER");
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(customer));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.getMyProviderProfile());
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
+    @Test
+    void returnsNotFoundWhenAuthenticatedUserDoesNotExist() {
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.getMyProviderProfile());
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+    }
+
+    @Test
+    void createsProfileForAuthenticatedProvider() {
+        User user = providerUser();
+        ServiceProviderRequest request = new ServiceProviderRequest();
+        ServiceProvider provider = mock(ServiceProvider.class);
+        ServiceProviderResponse expected = response();
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.createProviderProfile(user, request)).thenReturn(provider);
+        when(providerMapper.toResponse(provider)).thenReturn(expected);
+
+        var result = controller.createProviderProfile(request);
+
+        assertEquals(HttpStatus.CREATED, result.getStatusCode());
+        assertEquals(expected, result.getBody());
+    }
+
+    @Test
+    void deniesCustomerFromCreatingProviderProfile() {
+        User customer = providerUser();
+        customer.setRole("CUSTOMER");
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(customer));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.createProviderProfile(new ServiceProviderRequest()));
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
+    private User providerUser() {
+        User user = new User();
+        user.setFullName("Service Provider");
+        user.setEmail("provider@example.com");
+        user.setRole("PROVIDER");
+        return user;
+    }
+
+    private ServiceProviderResponse response() {
+        return new ServiceProviderResponse(7L, 12L, "Service Provider", "Experienced professional",
+                5, "Guntur", new java.math.BigDecimal("300.00"), true, "VERIFIED",
+                Set.of("Cleaning"), java.time.LocalDateTime.now());
+    }
+}
