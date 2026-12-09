@@ -32,3 +32,21 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports/
           if-no-files-found: warn
+
+  frontend:
+    name: Build frontend (Node 22)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install
+      - name: Build production bundle
+        run: npm run build
