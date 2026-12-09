@@ -34,7 +34,7 @@ jobs:
           if-no-files-found: warn
 
   frontend:
-    name: Build frontend (Node 22)
+    name: Test and build frontend (Node 22)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -48,5 +48,7 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm install
+      - name: Run frontend tests
+        run: npm test
       - name: Build production bundle
         run: npm run build
