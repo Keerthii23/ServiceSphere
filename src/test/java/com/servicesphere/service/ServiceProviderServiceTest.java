@@ -1,0 +1,211 @@
+package com.servicesphere.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.servicesphere.dto.ServiceProviderRequest;
+import com.servicesphere.entity.ServiceCategory;
+import com.servicesphere.entity.ServiceProvider;
+import com.servicesphere.entity.User;
+import com.servicesphere.repository.ServiceCategoryRepository;
+import com.servicesphere.repository.ServiceProviderRepository;
+
+@ExtendWith(MockitoExtension.class)
+class ServiceProviderServiceTest {
+
+    @Mock private ServiceProviderRepository providerRepository;
+    @Mock private ServiceCategoryRepository categoryRepository;
+    @InjectMocks private ServiceProviderService providerService;
+
+    private User providerUser;
+    private ServiceCategory plumbing;
+    private ServiceProviderRequest request;
+
+    @BeforeEach
+    void setUp() {
+        providerUser = new User();
+        providerUser.setEmail("provider@example.com");
+        providerUser.setRole("PROVIDER");
+        plumbing = new ServiceCategory("Plumbing", "Plumbing services", null);
+        plumbing.setId(10L);
+        request = new ServiceProviderRequest();
+        request.setBio("Experienced plumber");
+        request.setExperienceYears(5);
+        request.setServiceArea("Guntur");
+        request.setHourlyRate(new BigDecimal("450.00"));
+        request.setCategoryIds(Set.of(10L));
+    }
+
+    @Test
+    void getAllProvidersReturnsRepositoryResults() {
+        List<ServiceProvider> expected = List.of(new ServiceProvider());
+        when(providerRepository.findAll()).thenReturn(expected);
+
+        assertSame(expected, providerService.getAllProviders());
+    }
+
+    @Test
+    void getProviderByIdReturnsMatchingProvider() {
+        ServiceProvider expected = new ServiceProvider();
+        when(providerRepository.findById(4L)).thenReturn(Optional.of(expected));
+
+        assertSame(expected, providerService.getProviderById(4L));
+    }
+
+    @Test
+    void getProviderByIdThrowsWhenProviderDoesNotExist() {
+        when(providerRepository.findById(404L)).thenReturn(Optional.empty());
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> providerService.getProviderById(404L));
+
+        assertTrue(error.getMessage().contains("404"));
+    }
+
+    @Test
+    void getProviderByUserIdReturnsMatchingProvider() {
+        ServiceProvider expected = new ServiceProvider();
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(expected));
+
+        assertSame(expected, providerService.getProviderByUserId(8L));
+    }
+
+    @Test
+    void getProviderByUserIdThrowsWhenProfileIsMissing() {
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.getProviderByUserId(8L));
+    }
+
+    @Test
+    void getVerifiedProvidersUsesVerifiedStatusQuery() {
+        List<ServiceProvider> expected = List.of(new ServiceProvider());
+        when(providerRepository.findByVerificationStatus("VERIFIED")).thenReturn(expected);
+
+        assertSame(expected, providerService.getVerifiedProviders());
+        verify(providerRepository).findByVerificationStatus("VERIFIED");
+    }
+
+    @Test
+    void getAvailableProvidersRequiresAvailabilityAndVerification() {
+        List<ServiceProvider> expected = List.of(new ServiceProvider());
+        when(providerRepository.findByAvailableTrueAndVerificationStatus("VERIFIED"))
+                .thenReturn(expected);
+
+        assertSame(expected, providerService.getAvailableProviders());
+        verify(providerRepository).findByAvailableTrueAndVerificationStatus("VERIFIED");
+    }
+
+    @Test
+    void createProfileRejectsUserWithExistingProfile() {
+        when(providerRepository.existsByUserId(null)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+
+        verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void createProfileRejectsMissingExperience() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        request.setExperienceYears(null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+
+        verifyNoInteractions(categoryRepository);
+    }
+
+    @Test
+    void createProfileRejectsNegativeExperience() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        request.setExperienceYears(-1);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+
+        verifyNoInteractions(categoryRepository);
+    }
+
+    @Test
+    void createProfileRejectsNullCategorySelection() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        request.setCategoryIds(null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+    }
+
+    @Test
+    void createProfileRejectsEmptyCategorySelection() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        request.setCategoryIds(Set.of());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+    }
+
+    @Test
+    void createProfileRejectsUnknownCategory() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        when(categoryRepository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void createProfilePersistsDetailsAndStartsPendingAndUnavailable() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        when(categoryRepository.findById(10L)).thenReturn(Optional.of(plumbing));
+        when(providerRepository.save(any(ServiceProvider.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ServiceProvider saved = providerService.createProviderProfile(providerUser, request);
+
+        assertSame(providerUser, saved.getUser());
+        assertEquals("Experienced plumber", saved.getBio());
+        assertEquals(5, saved.getExperienceYears());
+        assertEquals("Guntur", saved.getServiceArea());
+        assertEquals(new BigDecimal("450.00"), saved.getHourlyRate());
+        assertEquals(Set.of(plumbing), saved.getCategories());
+        assertFalse(saved.getAvailable());
+        assertEquals("PENDING", saved.getVerificationStatus());
+        verify(providerRepository).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void providerExistsForUserDelegatesToRepository() {
+        when(providerRepository.existsByUserId(15L)).thenReturn(true);
+
+        assertTrue(providerService.providerExistsForUser(15L));
+        verify(providerRepository).existsByUserId(15L);
+    }
+
+    @Test
+    void saveProviderDelegatesToRepository() {
+        ServiceProvider provider = new ServiceProvider();
+        when(providerRepository.save(provider)).thenReturn(provider);
+
+        assertSame(provider, providerService.saveProvider(provider));
+    }
+}
