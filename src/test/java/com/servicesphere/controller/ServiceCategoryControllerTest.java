@@ -1,6 +1,6 @@
 package com.servicesphere.controller;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -29,8 +29,8 @@ class ServiceCategoryControllerTest {
 
         var response = controller.getActiveCategories();
 
-        assertSame(categories, response.getBody());
-        assertSame(org.springframework.http.HttpStatus.OK, response.getStatusCode());
+        assertEquals(categories, response.getBody());
+        assertEquals(org.springframework.http.HttpStatus.OK, response.getStatusCode());
     }
 
     @Test
@@ -39,6 +39,7 @@ class ServiceCategoryControllerTest {
 
         var response = controller.getActiveCategories();
 
-        assertSame(List.of(), response.getBody());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isEmpty());
     }
 }
