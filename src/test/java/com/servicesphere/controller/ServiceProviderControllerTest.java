@@ -98,7 +98,7 @@ class ServiceProviderControllerTest {
     @Test
     void deniesCustomerAccessToProviderProfile() {
         User customer = providerUser();
-        customer.setRole("CUSTOMER");
+        when(customer.getRole()).thenReturn("CUSTOMER");
         when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(customer));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
@@ -137,7 +137,7 @@ class ServiceProviderControllerTest {
     @Test
     void deniesCustomerFromCreatingProviderProfile() {
         User customer = providerUser();
-        customer.setRole("CUSTOMER");
+        when(customer.getRole()).thenReturn("CUSTOMER");
         when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(customer));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
@@ -148,10 +148,9 @@ class ServiceProviderControllerTest {
     }
 
     private User providerUser() {
-        User user = new User();
-        user.setFullName("Service Provider");
-        user.setEmail("provider@example.com");
-        user.setRole("PROVIDER");
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(12L);
+        when(user.getRole()).thenReturn("PROVIDER");
         return user;
     }
 
