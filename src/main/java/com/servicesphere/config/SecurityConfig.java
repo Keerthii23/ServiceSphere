@@ -1,4 +1,3 @@
-
 package com.servicesphere.config;
 
 import org.springframework.context.annotation.Bean;
@@ -32,27 +31,20 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-
-                        // Public registration
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/auth/register"
+                                "/api/auth/register",
+                                "/api/auth/register/provider"
                         ).permitAll()
-
-                        // Public login
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/login"
                         ).permitAll()
-
-                        // Public health endpoints
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/health",
                                 "/actuator/health"
                         ).permitAll()
-
-                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
