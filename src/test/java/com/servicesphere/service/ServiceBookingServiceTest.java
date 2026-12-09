@@ -178,24 +178,16 @@ class ServiceBookingServiceTest {
     }
 
     private ServiceBooking bookingFor(User assignedProvider, User bookingCustomer, BookingStatus status) {
-        ServiceBooking booking = mock(ServiceBooking.class);
-        when(booking.getProvider()).thenReturn(provider);
         when(provider.getUser()).thenReturn(assignedProvider);
-        when(booking.getCustomer()).thenReturn(bookingCustomer);
-        when(bookingCustomer.getId()).thenReturn(11L);
-        when(bookingCustomer.getFullName()).thenReturn("Test Customer");
-        when(assignedProvider.getFullName()).thenReturn("Assigned Provider");
-        when(booking.getCategory()).thenReturn(category);
-        when(booking.getScheduledAt()).thenReturn(request.getScheduledAt());
-        when(booking.getServiceAddress()).thenReturn("12 Main Road");
-        when(booking.getDescription()).thenReturn("Cleaning");
-        when(booking.getQuotedHourlyRate()).thenReturn(new BigDecimal("400.00"));
-        when(booking.getStatus()).thenReturn(status);
-        when(bookingRepository.save(booking)).thenAnswer(call -> {
-            when(booking.getStatus()).thenReturn(status == BookingStatus.PENDING
-                    ? BookingStatus.ACCEPTED : BookingStatus.CANCELLED);
-            return booking;
-        });
+        ServiceBooking booking = new ServiceBooking();
+        booking.setProvider(provider);
+        booking.setCustomer(bookingCustomer);
+        booking.setCategory(category);
+        booking.setScheduledAt(request.getScheduledAt());
+        booking.setServiceAddress("12 Main Road");
+        booking.setDescription("Cleaning");
+        booking.setQuotedHourlyRate(new BigDecimal("400.00"));
+        booking.setStatus(status);
         return booking;
     }
 }
