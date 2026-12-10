@@ -69,7 +69,7 @@ class ServiceReviewServiceTest {
     void createsReviewForCustomersCompletedBooking() {
         when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
         when(reviewRepository.existsByBookingId(7L)).thenReturn(false);
-        when(reviewRepository.save(any(ServiceReview.class)))
+        when(reviewRepository.saveAndFlush(any(ServiceReview.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         ReviewResponse response = reviewService.createReview(
@@ -86,7 +86,7 @@ class ServiceReviewServiceTest {
     void createsReviewWithoutOptionalComment() {
         when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
         when(reviewRepository.existsByBookingId(7L)).thenReturn(false);
-        when(reviewRepository.save(any(ServiceReview.class)))
+        when(reviewRepository.saveAndFlush(any(ServiceReview.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         ReviewResponse response = reviewService.createReview(
@@ -158,6 +158,23 @@ class ServiceReviewServiceTest {
 
         assertEquals(409, error.getStatusCode().value());
         verify(reviewRepository, never()).save(any(ServiceReview.class));
+    }
+
+    @Test
+    void returnsConflictWhenConcurrentReviewViolatesUniqueBookingConstraint() {
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
+        when(reviewRepository.existsByBookingId(7L)).thenReturn(false);
+        when(reviewRepository.saveAndFlush(any(ServiceReview.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+                        "Duplicate review for booking"));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> reviewService.createReview(
+                        "customer@example.com", 7L, new CreateReviewRequest(5, "Good")));
+
+        assertEquals(409, error.getStatusCode().value());
+        assertEquals("A review has already been submitted for this booking.", error.getReason());
+        verify(reviewRepository).saveAndFlush(any(ServiceReview.class));
     }
 
     @Test
