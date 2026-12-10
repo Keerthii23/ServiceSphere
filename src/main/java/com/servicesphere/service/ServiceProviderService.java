@@ -81,6 +81,9 @@ public class ServiceProviderService {
         Set<ServiceCategory> categories = new HashSet<>();
 
         for (Long categoryId : request.getCategoryIds()) {
+            if (categoryId == null) {
+                throw new IllegalArgumentException("Service category ID is required.");
+            }
             ServiceCategory category = categoryRepository.findById(categoryId)
                     .orElseThrow(() ->
                             new IllegalArgumentException(
@@ -125,6 +128,9 @@ public class ServiceProviderService {
 
         Set<ServiceCategory> categories = new HashSet<>();
         for (Long categoryId : request.getCategoryIds()) {
+            if (categoryId == null) {
+                throw new IllegalArgumentException("Service category ID is required.");
+            }
             ServiceCategory category = categoryRepository.findById(categoryId)
                     .orElseThrow(() ->
                             new IllegalArgumentException("Service category not found: " + categoryId));
