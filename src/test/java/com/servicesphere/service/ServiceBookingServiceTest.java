@@ -334,6 +334,28 @@ class ServiceBookingServiceTest {
         verifyNoInteractions(bookingRepository);
     }
 
+    @Test
+    void rejectsBookingWhenProviderAvailabilityIsNull() {
+        when(provider.getAvailable()).thenReturn(null);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("customer@example.com", request));
+
+        assertEquals(409, error.getStatusCode().value());
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void rejectsBookingWhenProviderVerificationStatusIsNull() {
+        when(provider.getVerificationStatus()).thenReturn(null);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("customer@example.com", request));
+
+        assertEquals(409, error.getStatusCode().value());
+        verifyNoInteractions(bookingRepository);
+    }
+
     private ServiceBooking bookingFor(User assignedProvider, User bookingCustomer, BookingStatus status) {
         when(provider.getUser()).thenReturn(assignedProvider);
         ServiceBooking booking = new ServiceBooking();
