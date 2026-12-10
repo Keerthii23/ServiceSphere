@@ -176,6 +176,18 @@ class ServiceProviderServiceTest {
     }
 
     @Test
+    void createProfileRejectsNullCategoryIdentifier() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        request.setCategoryIds(new java.util.HashSet<>(java.util.Arrays.asList((Long) null)));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+
+        verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
     void createProfileRejectsUnknownCategory() {
         when(providerRepository.existsByUserId(null)).thenReturn(false);
         when(categoryRepository.findById(10L)).thenReturn(Optional.empty());
@@ -294,6 +306,18 @@ class ServiceProviderServiceTest {
                 () -> providerService.updateProviderProfile(8L, request));
 
         assertTrue(error.getMessage().contains("inactive"));
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void updateProfileRejectsNullCategoryIdentifier() {
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(new ServiceProvider()));
+        request.setCategoryIds(new java.util.HashSet<>(java.util.Arrays.asList((Long) null)));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(8L, request));
+
+        verifyNoInteractions(categoryRepository);
         verify(providerRepository, never()).save(any(ServiceProvider.class));
     }
 
