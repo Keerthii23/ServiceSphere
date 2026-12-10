@@ -63,3 +63,8 @@
 .provider-sort label{font-size:10px;color:#89948d}
 .provider-sort select{min-width:150px}
 @media(max-width:620px){.provider-sort{flex-wrap:wrap;justify-content:flex-end}.provider-sort select{min-width:130px}}
+
+.booking-filters{display:flex;align-items:center;gap:9px}
+.booking-filters label{font-size:10px;color:#89948d}
+.booking-filters select{min-width:145px}
+@media(max-width:620px){.booking-filters{flex-wrap:wrap;justify-content:flex-end}.booking-filters select{min-width:125px}}
