@@ -22,7 +22,9 @@ export async function api(path, { token, ...options } = {}) {
     const message = typeof body === 'string'
       ? body
       : body?.message || body?.error || `Request failed (${response.status})`;
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
 
   return body;

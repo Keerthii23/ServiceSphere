@@ -87,6 +87,12 @@ public class ServiceProviderController {
                     "Only service providers can access provider profiles.");
         }
 
+        if (!providerService.providerExistsForUser(user.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Provider profile not found.");
+        }
+
         ServiceProvider provider =
                 providerService.getProviderByUserId(user.getId());
 
