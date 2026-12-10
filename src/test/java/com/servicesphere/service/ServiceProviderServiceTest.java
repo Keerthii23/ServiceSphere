@@ -246,6 +246,61 @@ class ServiceProviderServiceTest {
     }
 
     @Test
+    void getPendingProvidersReturnsOnlyPendingProfiles() {
+        List<ServiceProvider> expected = List.of(new ServiceProvider());
+        when(providerRepository.findByVerificationStatus("PENDING")).thenReturn(expected);
+
+        assertSame(expected, providerService.getPendingProviders());
+        verify(providerRepository).findByVerificationStatus("PENDING");
+    }
+
+    @Test
+    void updateVerificationStatusApprovesProfileWithoutActivatingIt() {
+        ServiceProvider provider = new ServiceProvider();
+        provider.setVerificationStatus("PENDING");
+        provider.setAvailable(false);
+        when(providerRepository.findById(7L)).thenReturn(Optional.of(provider));
+        when(providerRepository.save(provider)).thenReturn(provider);
+
+        ServiceProvider updated = providerService.updateVerificationStatus(7L, "VERIFIED");
+
+        assertEquals("VERIFIED", updated.getVerificationStatus());
+        assertFalse(updated.getAvailable());
+        verify(providerRepository).save(provider);
+    }
+
+    @Test
+    void updateVerificationStatusRejectsProfileAndDisablesIt() {
+        ServiceProvider provider = new ServiceProvider();
+        provider.setVerificationStatus("VERIFIED");
+        provider.setAvailable(true);
+        when(providerRepository.findById(7L)).thenReturn(Optional.of(provider));
+        when(providerRepository.save(provider)).thenReturn(provider);
+
+        ServiceProvider updated = providerService.updateVerificationStatus(7L, "REJECTED");
+
+        assertEquals("REJECTED", updated.getVerificationStatus());
+        assertFalse(updated.getAvailable());
+        verify(providerRepository).save(provider);
+    }
+
+    @Test
+    void updateVerificationStatusRejectsUnknownStatus() {
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateVerificationStatus(7L, "PENDING"));
+        verifyNoInteractions(providerRepository);
+    }
+
+    @Test
+    void updateVerificationStatusRejectsMissingProvider() {
+        when(providerRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateVerificationStatus(404L, "VERIFIED"));
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
     void providerExistsForUserDelegatesToRepository() {
         when(providerRepository.existsByUserId(15L)).thenReturn(true);
 
