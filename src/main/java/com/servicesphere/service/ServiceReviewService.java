@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.servicesphere.dto.CreateReviewRequest;
 import com.servicesphere.dto.ReviewResponse;
+import com.servicesphere.dto.ProviderRatingSummary;
 import com.servicesphere.entity.BookingStatus;
 import com.servicesphere.entity.ServiceBooking;
 import com.servicesphere.entity.ServiceReview;
@@ -79,6 +80,10 @@ public class ServiceReviewService {
                 .stream()
                 .map(ReviewResponse::from)
                 .toList();
+    }
+
+    public List<ProviderRatingSummary> getProviderRatingSummaries() {
+        return reviewRepository.findProviderRatingSummaries();
     }
 
     private User findCustomer(String email) {
