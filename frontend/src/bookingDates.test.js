@@ -21,6 +21,6 @@ describe('getBookingDateTimeMinimum', () => {
   });
 
   it('returns a datetime-local compatible value', () => {
-    expect(getBookingDateTimeMinimum(new Date(2026, 0, 10, 10, 0, 0))).toMatch(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/);
+    expect(getBookingDateTimeMinimum(new Date(2026, 0, 10, 10, 0, 0))).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
   });
 });
