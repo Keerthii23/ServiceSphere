@@ -55,57 +55,69 @@ function App() {
   }
   function logout() {
     localStorage.removeItem('servicesphere.session');
-    setSession(null); setBookings([]); setNotice('You have signed out.');
+    setSession(null);
+    setProviderProfile(null); setProfileChecked(false); setEditingProfile(false);
+    setProfileCategories([]); setCategories([]); setProviders([]); setProviderRatingSummaries({});
+    setBookings([]); setReviewedBookingIds([]); setSelectedReviewBooking(null);
+    setReviewProvider(null); setProviderReviews([]); setPendingProviders([]);
+    setSelectedProvider(null); setCategoryId(''); setScheduledAt(''); setAddress(''); setDescription('');
+    setNotice('You have signed out.'); setError('');
   }
 
-  async function loadMarketplace(token) {
+  async function loadMarketplace(token, signal) {
     const [categoryData, providerData, ratingData] = await Promise.all([
-      api('/api/categories', { token }),
-      api('/api/providers/available', { token }),
-      api('/api/reviews/provider-summaries', { token })
+      api('/api/categories', { token, signal }),
+      api('/api/providers/available', { token, signal }),
+      api('/api/reviews/provider-summaries', { token, signal })
     ]);
+    if (signal?.aborted) return;
     setCategories(categoryData || []);
     setProviders(providerData || []);
     setProviderRatingSummaries(Object.fromEntries(
       (ratingData || []).map(summary => [summary.providerId, summary])
     ));
   }
-  async function loadPendingProviders(token) {
+  async function loadPendingProviders(token, signal) {
     try {
-      setPendingProviders(await api('/api/admin/providers/pending', { token }) || []);
+      const pending = await api('/api/admin/providers/pending', { token, signal });
+      if (!signal?.aborted) setPendingProviders(pending || []);
     } catch (e) {
-      setError(e.message);
+      if (!signal?.aborted) setError(e.message);
     }
   }
 
-  async function loadReviewedBookingIds(token) {
+  async function loadReviewedBookingIds(token, signal) {
     try {
-      setReviewedBookingIds(await api('/api/bookings/reviewed', { token }) || []);
+      const reviewedIds = await api('/api/bookings/reviewed', { token, signal });
+      if (!signal?.aborted) setReviewedBookingIds(reviewedIds || []);
     } catch (e) {
-      setError(e.message);
+      if (!signal?.aborted) setError(e.message);
     }
   }
 
-  async function loadBookings(token, role = session?.role) {
+  async function loadBookings(token, role = session?.role, signal) {
     const endpoint = role === 'PROVIDER' ? '/api/bookings/provider' : '/api/bookings/my';
-    setBookings(await api(endpoint, { token }) || []);
+    const bookingData = await api(endpoint, { token, signal });
+    if (!signal?.aborted) setBookings(bookingData || []);
   }
 
   useEffect(() => {
     if (!session?.token) return;
     let cancelled = false;
-    const tasks = [loadMarketplace(session.token)];
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const tasks = [loadMarketplace(session.token, signal)];
     if (session.role === 'ADMIN') {
       setActiveTab('reviews');
-      tasks.push(loadPendingProviders(session.token));
+      tasks.push(loadPendingProviders(session.token, signal));
     } else {
-      tasks.push(loadBookings(session.token, session.role));
+      tasks.push(loadBookings(session.token, session.role, signal));
     }
     if (session.role === 'CUSTOMER') {
-      tasks.push(loadReviewedBookingIds(session.token));
+      tasks.push(loadReviewedBookingIds(session.token, signal));
     }
     if (session.role === 'PROVIDER') {
-      tasks.push(api('/api/providers/me', { token: session.token })
+      tasks.push(api('/api/providers/me', { token: session.token, signal })
         .then(profile => { if (!cancelled) setProviderProfile(profile); })
         .catch(e => {
           if (cancelled) return;
@@ -116,8 +128,8 @@ function App() {
     } else {
       setProfileChecked(true);
     }
-    Promise.all(tasks).catch(e => { if (!cancelled) setError(e.message); });
-    return () => { cancelled = true; };
+    Promise.all(tasks).catch(e => { if (!signal.aborted) setError(e.message); });
+    return () => { cancelled = true; controller.abort(); };
   }, [session?.token, session?.role]);
 
   async function submitAuth(event) {

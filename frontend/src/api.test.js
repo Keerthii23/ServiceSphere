@@ -112,6 +112,16 @@ describe('api client', () => {
     });
   });
 
+  it('forwards an AbortSignal to fetch so stale session requests can be cancelled', async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api('/api/providers/available', { token: 'jwt-token', signal: controller.signal });
+
+    expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
+  });
+
   it('propagates network failures to the caller', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Network unavailable')));
 
