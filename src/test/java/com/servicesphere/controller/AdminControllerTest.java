@@ -115,6 +115,29 @@ class AdminControllerTest {
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
     }
 
+    @Test
+    void returnsNotFoundWhenAuthenticatedAdminAccountIsMissingFromRepository() {
+        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.getPendingProviders());
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
+    @Test
+    void checksAdminAccountBeforeChangingProviderVerification() {
+        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateProviderVerification(
+                        7L, new UpdateProviderVerificationRequest("VERIFIED")));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
     private User user(String role) {
         User user = new User();
         user.setRole(role);
