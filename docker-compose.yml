@@ -1,0 +1,50 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: servicesphere
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - servicesphere_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:mysql://db:3306/servicesphere
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+      SERVICESPHERE_JWT_SECRET: ${SERVICESPHERE_JWT_SECRET:?Set SERVICESPHERE_JWT_SECRET in .env}
+      SERVICESPHERE_JWT_EXPIRATION: ${SERVICESPHERE_JWT_EXPIRATION:-3600000}
+      SERVICESPHERE_ADMIN_EMAIL: ${SERVICESPHERE_ADMIN_EMAIL:-}
+      SERVICESPHERE_ADMIN_PASSWORD: ${SERVICESPHERE_ADMIN_PASSWORD:-}
+      SERVICESPHERE_ADMIN_FULL_NAME: ${SERVICESPHERE_ADMIN_FULL_NAME:-ServiceSphere Admin}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "5173:80"
+
+volumes:
+  servicesphere_mysql_data:
