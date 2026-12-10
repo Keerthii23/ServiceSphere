@@ -194,6 +194,58 @@ class ServiceProviderServiceTest {
     }
 
     @Test
+    void updateAvailabilityEnablesVerifiedProvider() {
+        ServiceProvider provider = new ServiceProvider();
+        provider.setVerificationStatus("VERIFIED");
+        provider.setAvailable(false);
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(provider));
+        when(providerRepository.save(provider)).thenReturn(provider);
+
+        ServiceProvider updated = providerService.updateAvailability(8L, true);
+
+        assertSame(provider, updated);
+        assertTrue(updated.getAvailable());
+        verify(providerRepository).save(provider);
+    }
+
+    @Test
+    void updateAvailabilityDisablesVerifiedProvider() {
+        ServiceProvider provider = new ServiceProvider();
+        provider.setVerificationStatus("VERIFIED");
+        provider.setAvailable(true);
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(provider));
+        when(providerRepository.save(provider)).thenReturn(provider);
+
+        ServiceProvider updated = providerService.updateAvailability(8L, false);
+
+        assertFalse(updated.getAvailable());
+        verify(providerRepository).save(provider);
+    }
+
+    @Test
+    void updateAvailabilityRejectsUnverifiedProvider() {
+        ServiceProvider provider = new ServiceProvider();
+        provider.setVerificationStatus("PENDING");
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(provider));
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> providerService.updateAvailability(8L, true));
+
+        assertTrue(error.getMessage().contains("verified"));
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void updateAvailabilityRejectsMissingProfile() {
+        when(providerRepository.findByUserId(404L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateAvailability(404L, true));
+
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
     void providerExistsForUserDelegatesToRepository() {
         when(providerRepository.existsByUserId(15L)).thenReturn(true);
 

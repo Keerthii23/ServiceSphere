@@ -114,6 +114,20 @@ function App() {
     finally { setBusy(false); }
   }
 
+  async function updateProviderAvailability(available) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const profile = await api('/api/providers/me/availability', {
+        token: session.token,
+        method: 'PATCH',
+        body: JSON.stringify({ available })
+      });
+      setProviderProfile(profile);
+      setNotice(available ? 'Your profile is now available to customers.' : 'Your profile is no longer accepting new requests.');
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
   async function createBooking(event) {
     event.preventDefault();
     if (!selectedProvider) return;
@@ -214,6 +228,13 @@ function App() {
             <div><span>Experience</span><strong>{providerProfile.experienceYears ?? 0} years</strong></div>
             <div><span>Services</span><strong>{providerProfile.categories?.join(', ') || 'No services selected'}</strong></div>
           </div>
+          {providerProfile.verificationStatus === 'VERIFIED' && <div className="provider-availability-action">
+            <p>{providerProfile.available ? 'You are visible to customers and can receive new service requests.' : 'Your profile is verified but hidden from customers until you become available.'}</p>
+            <button className="outline-btn availability-toggle-btn" disabled={busy}
+              onClick={() => updateProviderAvailability(!providerProfile.available)}>
+              {busy ? 'Updating…' : providerProfile.available ? 'Pause new requests' : 'Start receiving requests'}
+            </button>
+          </div>}
         </section>}
         {isProvider && profileChecked && !providerProfile ? <section className="auth-card provider-onboarding">
           <span className="eyebrow">PROFESSIONAL ONBOARDING</span><h2>Set up your service profile</h2>
