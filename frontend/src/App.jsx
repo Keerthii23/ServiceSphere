@@ -24,6 +24,12 @@ function App() {
   const [categories, setCategories] = useState([]);
   const [providers, setProviders] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [reviewedBookingIds, setReviewedBookingIds] = useState([]);
+  const [selectedReviewBooking, setSelectedReviewBooking] = useState(null);
+  const [reviewRating, setReviewRating] = useState('5');
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewProvider, setReviewProvider] = useState(null);
+  const [providerReviews, setProviderReviews] = useState([]);
   const [pendingProviders, setPendingProviders] = useState([]);
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [categoryId, setCategoryId] = useState('');
@@ -67,6 +73,14 @@ function App() {
     }
   }
 
+  async function loadReviewedBookingIds(token) {
+    try {
+      setReviewedBookingIds(await api('/api/bookings/reviewed', { token }) || []);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function loadBookings(token, role = session?.role) {
     const endpoint = role === 'PROVIDER' ? '/api/bookings/provider' : '/api/bookings/my';
     setBookings(await api(endpoint, { token }) || []);
@@ -81,6 +95,9 @@ function App() {
       tasks.push(loadPendingProviders(session.token));
     } else {
       tasks.push(loadBookings(session.token, session.role));
+    }
+    if (session.role === 'CUSTOMER') {
+      tasks.push(loadReviewedBookingIds(session.token));
     }
     if (session.role === 'PROVIDER') {
       tasks.push(api('/api/providers/me', { token: session.token })
@@ -212,6 +229,35 @@ function App() {
     finally { setBusy(false); }
   }
 
+  async function submitReview(event) {
+    event.preventDefault();
+    if (!selectedReviewBooking) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api(`/api/bookings/${selectedReviewBooking.id}/review`, {
+        token: session.token,
+        method: 'POST',
+        body: JSON.stringify({ rating: Number(reviewRating), comment: reviewComment })
+      });
+      setReviewedBookingIds(current => [...current, selectedReviewBooking.id]);
+      setSelectedReviewBooking(null);
+      setReviewComment('');
+      setReviewRating('5');
+      setNotice('Thank you. Your review has been shared with the service provider.');
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function showProviderReviews(provider) {
+    setBusy(true); setError('');
+    try {
+      const reviews = await api(`/api/providers/${provider.id}/reviews`, { token: session.token });
+      setProviderReviews(reviews || []);
+      setReviewProvider(provider);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
   async function cancelBooking(bookingId) {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -326,15 +372,44 @@ function App() {
           <div className="category-strip">{categories.map((c, i) => <button key={c.id} className={String(c.id) === categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => setCategoryId(String(c.id) === categoryId ? '' : String(c.id))}><span>{['⌂','✦','⌁','✳','◈','⌘'][i % 6]}</span>{c.name}</button>)}</div>
           <section className="section-heading provider-heading"><div><span className="eyebrow">LOCAL PROFESSIONALS</span><h2>Available experts</h2></div><span className="result-count">{filteredProviders.length} professionals</span></section>
           {filteredProviders.length === 0 ? <div className="empty-state"><span>✳</span><h3>No professionals to show yet</h3><p>Try another category or check back as more providers join ServiceSphere.</p></div> :
-            <div className="provider-grid">{filteredProviders.map(p => <article className="provider-card" key={p.id}><div className="provider-top"><span className="provider-avatar">{(p.fullName || 'P').slice(0,1)}</span><span className={p.available ? 'availability' : 'availability unavailable'}>{p.available ? 'Available' : 'Not available'}</span></div><h3>{p.fullName}</h3><p className="provider-area">{p.serviceArea || 'Service area not listed'}</p><p className="provider-bio">{p.bio || 'A local professional ready to help with your home service needs.'}</p><div className="provider-meta"><span>{p.experienceYears ?? 0} yrs experience</span><strong>₹{p.hourlyRate ?? '—'}<small> / hour</small></strong></div><div className="tag-row">{(p.categories || []).map(c => <span key={c}>{c}</span>)}</div><button className="outline-btn" disabled={!p.available || isProvider} onClick={() => { setSelectedProvider(p); if (!categoryId && p.categories?.length) { const match = categories.find(c => c.name === p.categories[0]); if (match) setCategoryId(String(match.id)); } }}>Request a service <span>↗</span></button></article>)}</div>}
+            <div className="provider-grid">{filteredProviders.map(p => <article className="provider-card" key={p.id}><div className="provider-top"><span className="provider-avatar">{(p.fullName || 'P').slice(0,1)}</span><span className={p.available ? 'availability' : 'availability unavailable'}>{p.available ? 'Available' : 'Not available'}</span></div><h3>{p.fullName}</h3><p className="provider-area">{p.serviceArea || 'Service area not listed'}</p><p className="provider-bio">{p.bio || 'A local professional ready to help with your home service needs.'}</p><div className="provider-meta"><span>{p.experienceYears ?? 0} yrs experience</span><strong>₹{p.hourlyRate ?? '—'}<small> / hour</small></strong></div><div className="tag-row">{(p.categories || []).map(c => <span key={c}>{c}</span>)}</div><button className="outline-btn" disabled={!p.available || isProvider} onClick={() => { setSelectedProvider(p); if (!categoryId && p.categories?.length) { const match = categories.find(c => c.name === p.categories[0]); if (match) setCategoryId(String(match.id)); } }}>Request a service <span>↗</span></button><button className="review-link-btn" onClick={() => showProviderReviews(p)}>Read reviews</button></article>)}</div>}
         </> : <>
           <section className="section-heading"><div><span className="eyebrow">YOUR ACTIVITY</span><h2>{isProvider ? 'Requests for your services' : 'Booking history'}</h2></div><span className="result-count">{bookings.length} bookings</span></section>
           {bookings.length === 0 ? <div className="empty-state"><span>⌂</span><h3>No bookings yet</h3><p>{isProvider ? 'New customer requests will appear here.' : 'Your service requests will appear here once you book a professional.'}</p><button className="primary-btn compact" onClick={() => setActiveTab('discover')}>Explore services ↗</button></div> :
-            <div className="booking-list">{bookings.map(b => <article className="booking-card" key={b.id}><div className="booking-icon">⌂</div><div className="booking-main"><span className="eyebrow">BOOKING #{b.id}</span><h3>{b.categoryName}</h3><p>{isProvider ? `Customer: ${b.customerName}` : `Professional: ${b.providerName}`} · {new Date(b.scheduledAt).toLocaleString()}</p><p className="muted">{b.serviceAddress}</p></div><div className="booking-actions"><span className={`status status-${b.status.toLowerCase()}`}>{b.status}</span>{isProvider && b.status === 'PENDING' && <><button onClick={() => updateBooking(b.id, 'ACCEPTED')} disabled={busy}>Accept</button><button className="text-danger" onClick={() => updateBooking(b.id, 'REJECTED')} disabled={busy}>Decline</button></>}{isProvider && b.status === 'ACCEPTED' && <button onClick={() => updateBooking(b.id, 'COMPLETED')} disabled={busy}>Mark complete</button>}{!isProvider && ['PENDING','ACCEPTED'].includes(b.status) && <button className="text-danger" onClick={() => cancelBooking(b.id)} disabled={busy}>Cancel booking</button>}</div></article>)}</div>}
+            <div className="booking-list">{bookings.map(b => <article className="booking-card" key={b.id}><div className="booking-icon">⌂</div><div className="booking-main"><span className="eyebrow">BOOKING #{b.id}</span><h3>{b.categoryName}</h3><p>{isProvider ? `Customer: ${b.customerName}` : `Professional: ${b.providerName}`} · {new Date(b.scheduledAt).toLocaleString()}</p><p className="muted">{b.serviceAddress}</p></div><div className="booking-actions"><span className={`status status-${b.status.toLowerCase()}`}>{b.status}</span>{isProvider && b.status === 'PENDING' && <><button onClick={() => updateBooking(b.id, 'ACCEPTED')} disabled={busy}>Accept</button><button className="text-danger" onClick={() => updateBooking(b.id, 'REJECTED')} disabled={busy}>Decline</button></>}{isProvider && b.status === 'ACCEPTED' && <button onClick={() => updateBooking(b.id, 'COMPLETED')} disabled={busy}>Mark complete</button>}{!isProvider && ['PENDING','ACCEPTED'].includes(b.status) && <button className="text-danger" onClick={() => cancelBooking(b.id)} disabled={busy}>Cancel booking</button>}{!isProvider && b.status === 'COMPLETED' && (reviewedBookingIds.includes(b.id) ? <span className="status status-completed">Reviewed</span> : <button onClick={() => setSelectedReviewBooking(b)} disabled={busy}>Leave a review</button>)}</div></article>)}</div>}
         </>)}
       </main>
       <footer className="footer"><span>© {new Date().getFullYear()} ServiceSphere</span><span>Good help, right at home.</span></footer>
       {selectedProvider && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedProvider(null); }}><section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title"><button className="modal-close" onClick={() => setSelectedProvider(null)} aria-label="Close">×</button><span className="eyebrow">NEW SERVICE REQUEST</span><h2 id="booking-title">Book {selectedProvider.fullName}</h2><p className="muted">Choose a suitable time and share where the work is needed.</p><form className="form-stack" onSubmit={createBooking}><label>Service category<select required value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => (selectedProvider.categories || []).includes(c.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Preferred date and time<input required type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0,16)} value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} /></label><label>Service address<input required maxLength="500" value={address} onChange={e => setAddress(e.target.value)} placeholder="Where should the professional visit?" /></label><label>Describe the work<textarea maxLength="2000" rows="3" value={description} onChange={e => setDescription(e.target.value)} placeholder="Add details that will help the professional prepare." /></label><button className="primary-btn" disabled={busy || !categoryId}>{busy ? 'Sending request…' : 'Send booking request ↗'}</button></form></section></div>}
+
+      {selectedReviewBooking && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedReviewBooking(null); }}>
+        <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
+          <button className="modal-close" onClick={() => setSelectedReviewBooking(null)} aria-label="Close">×</button>
+          <span className="eyebrow">SHARE YOUR EXPERIENCE</span>
+          <h2 id="review-title">Review {selectedReviewBooking.providerName}</h2>
+          <p className="muted">Your feedback helps other customers choose a professional.</p>
+          <form className="form-stack" onSubmit={submitReview}>
+            <label>Rating<select value={reviewRating} onChange={e => setReviewRating(e.target.value)}>
+              <option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Needs improvement</option><option value="1">1 — Poor</option>
+            </select></label>
+            <label>Comment (optional)<textarea rows="4" maxLength="1000" value={reviewComment} onChange={e => setReviewComment(e.target.value)} placeholder="What went well? What should other customers know?" /></label>
+            <button className="primary-btn" disabled={busy}>{busy ? 'Submitting…' : 'Submit review ↗'}</button>
+          </form>
+        </section>
+      </div>}
+      {reviewProvider && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setReviewProvider(null); }}>
+        <section className="booking-modal reviews-modal" role="dialog" aria-modal="true" aria-labelledby="provider-reviews-title">
+          <button className="modal-close" onClick={() => setReviewProvider(null)} aria-label="Close">×</button>
+          <span className="eyebrow">CUSTOMER FEEDBACK</span>
+          <h2 id="provider-reviews-title">Reviews for {reviewProvider.fullName}</h2>
+          {providerReviews.length === 0 ? <div className="empty-state"><h3>No reviews yet</h3><p>Completed customers can leave the first review for this professional.</p></div> :
+            <div className="review-list">{providerReviews.map(review => <article className="review-item" key={review.id}>
+              <div className="review-item-heading"><strong>{review.customerName}</strong><span>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)} <b>{review.rating}/5</b></span></div>
+              <p>{review.comment || 'No written comment.'}</p>
+              <small>{review.createdAt ? new Date(review.createdAt).toLocaleDateString() : ''}</small>
+            </article>)}</div>}
+        </section>
+      </div>}
     </div>
   );
 }

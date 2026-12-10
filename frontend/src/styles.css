@@ -37,3 +37,15 @@
 .provider-profile-edit-action{display:flex;justify-content:flex-end;margin-top:18px}
 .provider-profile-edit-action .outline-btn{width:auto;min-width:150px;justify-content:center}
 @media(max-width:620px){.provider-profile-edit-action .outline-btn{width:100%}}
+
+
+.review-link-btn{border:0;background:none;color:#47745a;font-size:10px;font-weight:700;padding:11px 4px 0;text-align:center;width:100%}
+.review-link-btn:hover{text-decoration:underline}
+.review-list{display:grid;gap:12px;margin-top:20px;max-height:55vh;overflow:auto}
+.review-item{border:1px solid var(--line);border-radius:9px;padding:15px;background:#fff}
+.review-item-heading{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.review-item-heading span{color:#a8792f;white-space:nowrap}
+.review-item-heading b{color:#536258;font-size:10px}
+.review-item p{font-size:12px;line-height:1.7;color:#66746b;margin:12px 0 7px}
+.review-item small{font-size:9px;color:#89948d}
+.reviews-modal{max-width:560px}
