@@ -36,6 +36,26 @@ describe('filterProviders', () => {
     expect(filterProviders([{ id: 13, fullName: 'No categories' }], categories, '', 'missing')).toEqual([]);
   });
 
+  it('filters providers within a minimum and maximum hourly rate', () => {
+    expect(filterProviders(providers, categories, '', '', { minRate: '200', maxRate: '400' })
+      .map(provider => provider.id)).toEqual([11]);
+  });
+
+  it('excludes providers with missing or invalid rates when a price bound is active', () => {
+    const list = [
+      { id: 20, fullName: 'Known rate', hourlyRate: '250' },
+      { id: 21, fullName: 'Missing rate' },
+      { id: 22, fullName: 'Invalid rate', hourlyRate: 'unknown' }
+    ];
+    expect(filterProviders(list, categories, '', '', { minRate: '100' }).map(provider => provider.id))
+      .toEqual([20]);
+  });
+
+  it('combines category, text, and price filters', () => {
+    expect(filterProviders(providers, categories, '1', 'guntur', { maxRate: '300' })
+      .map(provider => provider.id)).toEqual([10, 12]);
+  });
+
   it('returns all providers when both filters are empty', () => {
     expect(filterProviders(providers, categories, '', '').map(provider => provider.id)).toEqual([10, 11, 12]);
   });
