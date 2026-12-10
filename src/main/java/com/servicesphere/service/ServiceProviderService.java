@@ -86,6 +86,11 @@ public class ServiceProviderService {
                             new IllegalArgumentException(
                                     "Service category not found: " + categoryId));
 
+            if (!category.isActive()) {
+                throw new IllegalArgumentException(
+                        "Service category is inactive: " + categoryId);
+            }
+
             categories.add(category);
         }
 
@@ -123,6 +128,11 @@ public class ServiceProviderService {
             ServiceCategory category = categoryRepository.findById(categoryId)
                     .orElseThrow(() ->
                             new IllegalArgumentException("Service category not found: " + categoryId));
+            if (!category.isActive()) {
+                throw new IllegalArgumentException(
+                        "Service category is inactive: " + categoryId);
+            }
+
             categories.add(category);
         }
 
