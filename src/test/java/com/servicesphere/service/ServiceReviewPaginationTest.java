@@ -16,6 +16,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 import com.servicesphere.entity.ServiceReview;
+import com.servicesphere.entity.ServiceBooking;
+import com.servicesphere.entity.ServiceProvider;
+import com.servicesphere.entity.User;
 import com.servicesphere.repository.ServiceReviewRepository;
 import com.servicesphere.repository.ServiceBookingRepository;
 import com.servicesphere.repository.ServiceProviderRepository;
@@ -31,7 +34,16 @@ class ServiceReviewPaginationTest {
 
     @Test
     void returnsRequestedReviewPageWithStableNewestFirstSort() {
-        ServiceReview review = mock(ServiceReview.class);
+        ServiceReview review = new ServiceReview();
+        ServiceBooking booking = new ServiceBooking();
+        ServiceProvider provider = new ServiceProvider();
+        User customer = new User();
+        customer.setFullName("Test Customer");
+        booking.setProvider(provider);
+        review.setBooking(booking);
+        review.setProvider(provider);
+        review.setCustomer(customer);
+        review.setRating(5);
         PageRequest pageable = PageRequest.of(0, 5, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ServiceReview> expected = new PageImpl<>(List.of(review), pageable, 12);
         when(providerRepository.existsById(9L)).thenReturn(true);
