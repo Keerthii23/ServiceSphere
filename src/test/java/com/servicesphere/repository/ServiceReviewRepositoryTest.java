@@ -103,6 +103,35 @@ class ServiceReviewRepositoryTest {
     }
 
     @Test
+    void returnsProviderReviewsInDescendingCreationTimeOrder() {
+        User persistedCustomer = entityManager.find(User.class, customer.getId());
+        ServiceProvider persistedProvider = entityManager.find(ServiceProvider.class, provider.getId());
+        ServiceBooking olderBooking = entityManager.find(ServiceBooking.class, firstBooking.getId());
+        ServiceBooking newerBooking = entityManager.find(ServiceBooking.class, secondBooking.getId());
+        persistReview(olderBooking, persistedCustomer, persistedProvider, 2);
+        persistReview(newerBooking, persistedCustomer, persistedProvider, 5);
+        entityManager.flush();
+
+        entityManager.createNativeQuery(
+                "update service_reviews set created_at = :createdAt where booking_id = :bookingId")
+                .setParameter("createdAt", LocalDateTime.of(2025, 1, 1, 10, 0))
+                .setParameter("bookingId", firstBooking.getId())
+                .executeUpdate();
+        entityManager.createNativeQuery(
+                "update service_reviews set created_at = :createdAt where booking_id = :bookingId")
+                .setParameter("createdAt", LocalDateTime.of(2025, 1, 2, 10, 0))
+                .setParameter("bookingId", secondBooking.getId())
+                .executeUpdate();
+        entityManager.clear();
+
+        var reviews = reviewRepository.findByProviderIdOrderByCreatedAtDesc(provider.getId());
+
+        assertEquals(2, reviews.size());
+        assertEquals(5, reviews.getFirst().getRating());
+        assertEquals(2, reviews.getLast().getRating());
+    }
+
+    @Test
     void databaseRejectsMoreThanOneReviewForTheSameBooking() {
         User persistedCustomer = entityManager.find(User.class, customer.getId());
         ServiceProvider persistedProvider = entityManager.find(ServiceProvider.class, provider.getId());
