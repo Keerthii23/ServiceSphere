@@ -105,6 +105,22 @@ public class ServiceProviderService {
     }
 
     @Transactional
+    public ServiceProvider updateAvailability(Long userId, boolean available) {
+        ServiceProvider provider = providerRepository.findByUserId(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Service provider not found for user ID: " + userId));
+
+        if (!"VERIFIED".equals(provider.getVerificationStatus())) {
+            throw new IllegalStateException(
+                    "Provider profile must be verified before changing availability.");
+        }
+
+        provider.setAvailable(available);
+        return providerRepository.save(provider);
+    }
+
+    @Transactional
     public ServiceProvider saveProvider(ServiceProvider provider) {
         return providerRepository.save(provider);
     }

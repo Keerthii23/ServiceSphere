@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.servicesphere.dto.ServiceProviderRequest;
+import com.servicesphere.dto.UpdateProviderAvailabilityRequest;
 import com.servicesphere.dto.ServiceProviderResponse;
 import com.servicesphere.entity.ServiceProvider;
 import com.servicesphere.entity.User;
@@ -100,6 +102,45 @@ public class ServiceProviderController {
                 providerMapper.toResponse(provider);
 
         return ResponseEntity.ok(response);
+    }
+
+    // Update the authenticated provider's availability after verification
+    @PatchMapping("/me/availability")
+    public ResponseEntity<ServiceProviderResponse> updateMyAvailability(
+            @Valid @RequestBody UpdateProviderAvailabilityRequest request) {
+
+        String email = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found."));
+
+        if (!"PROVIDER".equals(user.getRole())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only service providers can change provider availability.");
+        }
+
+        if (!providerService.providerExistsForUser(user.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Provider profile not found.");
+        }
+
+        ServiceProvider provider;
+        try {
+            provider = providerService.updateAvailability(user.getId(), request.getAvailable());
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    exception.getMessage(),
+                    exception);
+        }
+
+        return ResponseEntity.ok(providerMapper.toResponse(provider));
     }
 
     // Get a service provider by ID

@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.servicesphere.dto.ServiceProviderRequest;
 import com.servicesphere.dto.ServiceProviderResponse;
+import com.servicesphere.dto.UpdateProviderAvailabilityRequest;
 import com.servicesphere.entity.ServiceProvider;
 import com.servicesphere.entity.User;
 import com.servicesphere.mapper.ServiceProviderMapper;
@@ -135,6 +136,53 @@ class ServiceProviderControllerTest {
                 () -> controller.getMyProviderProfile());
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+    }
+
+    @Test
+    void updatesAvailabilityForAuthenticatedProvider() {
+        User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(user.getId()).thenReturn(12L);
+        ServiceProvider provider = mock(ServiceProvider.class);
+        ServiceProviderResponse expected = response();
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.providerExistsForUser(12L)).thenReturn(true);
+        when(providerService.updateAvailability(12L, true)).thenReturn(provider);
+        when(providerMapper.toResponse(provider)).thenReturn(expected);
+
+        var result = controller.updateMyAvailability(new UpdateProviderAvailabilityRequest(true));
+
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals(expected, result.getBody());
+    }
+
+    @Test
+    void deniesCustomerFromChangingProviderAvailability() {
+        User customer = providerUser();
+        when(customer.getRole()).thenReturn("CUSTOMER");
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(customer));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateMyAvailability(new UpdateProviderAvailabilityRequest(true)));
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
+    @Test
+    void returnsConflictWhenProviderIsNotVerified() {
+        User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(user.getId()).thenReturn(12L);
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.providerExistsForUser(12L)).thenReturn(true);
+        when(providerService.updateAvailability(12L, true))
+                .thenThrow(new IllegalStateException("Provider profile must be verified first."));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateMyAvailability(new UpdateProviderAvailabilityRequest(true)));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
     }
 
     @Test
