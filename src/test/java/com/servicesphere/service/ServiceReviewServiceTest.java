@@ -157,7 +157,7 @@ class ServiceReviewServiceTest {
                         "customer@example.com", 7L, new CreateReviewRequest(5, "Good")));
 
         assertEquals(409, error.getStatusCode().value());
-        verify(reviewRepository, never()).save(any(ServiceReview.class));
+        verify(reviewRepository, never()).saveAndFlush(any(ServiceReview.class));
     }
 
     @Test
