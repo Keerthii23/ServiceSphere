@@ -19,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.servicesphere.dto.BookingResponse;
 import com.servicesphere.dto.CreateBookingRequest;
+import com.servicesphere.dto.RescheduleBookingRequest;
 import com.servicesphere.entity.BookingStatus;
 import com.servicesphere.service.ServiceBookingService;
 
@@ -95,6 +96,19 @@ class ServiceBookingControllerTest {
 
         assertEquals(expected, result.getBody());
         verify(bookingService).cancelCustomerBooking("customer@example.com", 4L);
+    }
+
+    @Test
+    void delegatesCustomerReschedule() {
+        RescheduleBookingRequest request = new RescheduleBookingRequest();
+        request.setScheduledAt(LocalDateTime.now().plusDays(4));
+        var expected = response(5L, BookingStatus.PENDING);
+        when(bookingService.rescheduleCustomerBooking("customer@example.com", 5L, request)).thenReturn(expected);
+
+        var result = controller.rescheduleBooking(5L, request);
+
+        assertEquals(expected, result.getBody());
+        verify(bookingService).rescheduleCustomerBooking("customer@example.com", 5L, request);
     }
 
     private BookingResponse response(Long id, BookingStatus status) {

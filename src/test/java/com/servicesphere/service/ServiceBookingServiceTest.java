@@ -20,6 +20,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.servicesphere.dto.CreateBookingRequest;
+import com.servicesphere.dto.RescheduleBookingRequest;
 import com.servicesphere.entity.BookingStatus;
 import com.servicesphere.entity.ServiceBooking;
 import com.servicesphere.entity.ServiceCategory;
@@ -380,6 +381,60 @@ class ServiceBookingServiceTest {
 
         assertEquals(409, error.getStatusCode().value());
         verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void customerCanRescheduleOwnPendingBooking() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.PENDING);
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.save(booking)).thenReturn(booking);
+        RescheduleBookingRequest update = new RescheduleBookingRequest();
+        LocalDateTime nextTime = LocalDateTime.now().plusDays(5);
+        update.setScheduledAt(nextTime);
+
+        var response = bookingService.rescheduleCustomerBooking("customer@example.com", 7L, update);
+
+        assertEquals(nextTime, response.scheduledAt());
+        verify(bookingRepository).save(booking);
+    }
+
+    @Test
+    void rejectsRescheduleWhenBookingDoesNotBelongToCustomer() {
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.empty());
+        RescheduleBookingRequest update = new RescheduleBookingRequest();
+        update.setScheduledAt(LocalDateTime.now().plusDays(3));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> bookingService.rescheduleCustomerBooking("customer@example.com", 7L, update));
+
+        assertEquals(404, error.getStatusCode().value());
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsRescheduleAfterProviderAcceptsBooking() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.ACCEPTED);
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
+        RescheduleBookingRequest update = new RescheduleBookingRequest();
+        update.setScheduledAt(LocalDateTime.now().plusDays(3));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> bookingService.rescheduleCustomerBooking("customer@example.com", 7L, update));
+
+        assertEquals(409, error.getStatusCode().value());
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsRescheduleWhenNewTimeIsInThePast() {
+        RescheduleBookingRequest update = new RescheduleBookingRequest();
+        update.setScheduledAt(LocalDateTime.now().minusMinutes(1));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> bookingService.rescheduleCustomerBooking("customer@example.com", 7L, update));
+
+        assertEquals(400, error.getStatusCode().value());
+        verify(bookingRepository, never()).findByIdAndCustomerId(any(), any());
     }
 
     private ServiceBooking bookingFor(User assignedProvider, User bookingCustomer, BookingStatus status) {
