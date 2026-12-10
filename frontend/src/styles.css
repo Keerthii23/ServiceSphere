@@ -49,3 +49,7 @@
 .review-item p{font-size:12px;line-height:1.7;color:#66746b;margin:12px 0 7px}
 .review-item small{font-size:9px;color:#89948d}
 .reviews-modal{max-width:560px}
+
+
+.provider-meta span{max-width:72%;line-height:1.55}
+.provider-profile-details{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}

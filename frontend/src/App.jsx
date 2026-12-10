@@ -23,6 +23,7 @@ function App() {
   const [fullName, setFullName] = useState('');
   const [categories, setCategories] = useState([]);
   const [providers, setProviders] = useState([]);
+  const [providerRatingSummaries, setProviderRatingSummaries] = useState({});
   const [bookings, setBookings] = useState([]);
   const [reviewedBookingIds, setReviewedBookingIds] = useState([]);
   const [selectedReviewBooking, setSelectedReviewBooking] = useState(null);
@@ -58,12 +59,16 @@ function App() {
   }
 
   async function loadMarketplace(token) {
-    const [categoryData, providerData] = await Promise.all([
+    const [categoryData, providerData, ratingData] = await Promise.all([
       api('/api/categories', { token }),
-      api('/api/providers', { token })
+      api('/api/providers', { token }),
+      api('/api/reviews/provider-summaries', { token })
     ]);
     setCategories(categoryData || []);
     setProviders(providerData || []);
+    setProviderRatingSummaries(Object.fromEntries(
+      (ratingData || []).map(summary => [summary.providerId, summary])
+    ));
   }
   async function loadPendingProviders(token) {
     try {
@@ -343,6 +348,7 @@ function App() {
             <div><span>Hourly rate</span><strong>{providerProfile.hourlyRate == null ? 'Not provided' : `₹${providerProfile.hourlyRate} / hour`}</strong></div>
             <div><span>Experience</span><strong>{providerProfile.experienceYears ?? 0} years</strong></div>
             <div><span>Services</span><strong>{providerProfile.categories?.join(', ') || 'No services selected'}</strong></div>
+            <div><span>Customer rating</span><strong>{providerRatingSummaries[providerProfile.id] ? `★ ${Number(providerRatingSummaries[providerProfile.id].averageRating).toFixed(1)} · ${providerRatingSummaries[providerProfile.id].reviewCount} reviews` : 'No reviews yet'}</strong></div>
           </div>
           <div className="provider-profile-edit-action">
             <button className="outline-btn" onClick={startEditingProviderProfile}>Edit profile</button>
@@ -372,7 +378,7 @@ function App() {
           <div className="category-strip">{categories.map((c, i) => <button key={c.id} className={String(c.id) === categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => setCategoryId(String(c.id) === categoryId ? '' : String(c.id))}><span>{['⌂','✦','⌁','✳','◈','⌘'][i % 6]}</span>{c.name}</button>)}</div>
           <section className="section-heading provider-heading"><div><span className="eyebrow">LOCAL PROFESSIONALS</span><h2>Available experts</h2></div><span className="result-count">{filteredProviders.length} professionals</span></section>
           {filteredProviders.length === 0 ? <div className="empty-state"><span>✳</span><h3>No professionals to show yet</h3><p>Try another category or check back as more providers join ServiceSphere.</p></div> :
-            <div className="provider-grid">{filteredProviders.map(p => <article className="provider-card" key={p.id}><div className="provider-top"><span className="provider-avatar">{(p.fullName || 'P').slice(0,1)}</span><span className={p.available ? 'availability' : 'availability unavailable'}>{p.available ? 'Available' : 'Not available'}</span></div><h3>{p.fullName}</h3><p className="provider-area">{p.serviceArea || 'Service area not listed'}</p><p className="provider-bio">{p.bio || 'A local professional ready to help with your home service needs.'}</p><div className="provider-meta"><span>{p.experienceYears ?? 0} yrs experience</span><strong>₹{p.hourlyRate ?? '—'}<small> / hour</small></strong></div><div className="tag-row">{(p.categories || []).map(c => <span key={c}>{c}</span>)}</div><button className="outline-btn" disabled={!p.available || isProvider} onClick={() => { setSelectedProvider(p); if (!categoryId && p.categories?.length) { const match = categories.find(c => c.name === p.categories[0]); if (match) setCategoryId(String(match.id)); } }}>Request a service <span>↗</span></button><button className="review-link-btn" onClick={() => showProviderReviews(p)}>Read reviews</button></article>)}</div>}
+            <div className="provider-grid">{filteredProviders.map(p => <article className="provider-card" key={p.id}><div className="provider-top"><span className="provider-avatar">{(p.fullName || 'P').slice(0,1)}</span><span className={p.available ? 'availability' : 'availability unavailable'}>{p.available ? 'Available' : 'Not available'}</span></div><h3>{p.fullName}</h3><p className="provider-area">{p.serviceArea || 'Service area not listed'}</p><p className="provider-bio">{p.bio || 'A local professional ready to help with your home service needs.'}</p><div className="provider-meta"><span>{p.experienceYears ?? 0} yrs experience · {providerRatingSummaries[p.id] ? `★ ${Number(providerRatingSummaries[p.id].averageRating).toFixed(1)} (${providerRatingSummaries[p.id].reviewCount})` : 'New provider'}</span><strong>₹{p.hourlyRate ?? '—'}<small> / hour</small></strong></div><div className="tag-row">{(p.categories || []).map(c => <span key={c}>{c}</span>)}</div><button className="outline-btn" disabled={!p.available || isProvider} onClick={() => { setSelectedProvider(p); if (!categoryId && p.categories?.length) { const match = categories.find(c => c.name === p.categories[0]); if (match) setCategoryId(String(match.id)); } }}>Request a service <span>↗</span></button><button className="review-link-btn" onClick={() => showProviderReviews(p)}>Read reviews</button></article>)}</div>}
         </> : <>
           <section className="section-heading"><div><span className="eyebrow">YOUR ACTIVITY</span><h2>{isProvider ? 'Requests for your services' : 'Booking history'}</h2></div><span className="result-count">{bookings.length} bookings</span></section>
           {bookings.length === 0 ? <div className="empty-state"><span>⌂</span><h3>No bookings yet</h3><p>{isProvider ? 'New customer requests will appear here.' : 'Your service requests will appear here once you book a professional.'}</p><button className="primary-btn compact" onClick={() => setActiveTab('discover')}>Explore services ↗</button></div> :
