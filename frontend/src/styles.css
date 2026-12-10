@@ -32,3 +32,8 @@
 .admin-provider-card .tag-row{margin:12px 0 0}
 .admin-provider-actions{min-width:150px}
 @media(max-width:620px){.admin-provider-actions{width:100%;padding-left:60px;justify-content:flex-start}}
+
+
+.provider-profile-edit-action{display:flex;justify-content:flex-end;margin-top:18px}
+.provider-profile-edit-action .outline-btn{width:auto;min-width:150px;justify-content:center}
+@media(max-width:620px){.provider-profile-edit-action .outline-btn{width:100%}}
