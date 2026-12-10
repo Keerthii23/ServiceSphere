@@ -68,3 +68,7 @@
 .booking-filters label{font-size:10px;color:#89948d}
 .booking-filters select{min-width:145px}
 @media(max-width:620px){.booking-filters{flex-wrap:wrap;justify-content:flex-end}.booking-filters select{min-width:125px}}
+
+.booking-search{width:220px;border:1px solid #dfe5dd;border-radius:8px;background:#fff;padding:10px 13px;outline:none;color:#20362c;font-size:12px}
+.booking-search:focus{border-color:#648d76;box-shadow:0 0 0 3px #dce9df}
+@media(max-width:620px){.booking-search{width:100%}}

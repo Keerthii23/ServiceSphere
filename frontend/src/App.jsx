@@ -28,6 +28,7 @@ function App() {
   const [providerRatingSummaries, setProviderRatingSummaries] = useState({});
   const [bookings, setBookings] = useState([]);
   const [bookingStatusFilter, setBookingStatusFilter] = useState('ALL');
+  const [bookingSearch, setBookingSearch] = useState('');
   const [reviewedBookingIds, setReviewedBookingIds] = useState([]);
   const [selectedReviewBooking, setSelectedReviewBooking] = useState(null);
   const [reviewRating, setReviewRating] = useState('5');
@@ -51,8 +52,8 @@ function App() {
   const isAdmin = session?.role === 'ADMIN';
   const providerProfileStatus = getProviderProfileStatus(providerProfile);
   const visibleBookings = useMemo(
-    () => filterBookings(bookings, bookingStatusFilter),
-    [bookings, bookingStatusFilter]
+    () => filterBookings(bookings, bookingStatusFilter, bookingSearch),
+    [bookings, bookingStatusFilter, bookingSearch]
   );
   const matchingProviders = useMemo(
     () => filterProviders(providers, categories, categoryId, providerSearch),
@@ -72,7 +73,7 @@ function App() {
     setSession(null);
     setProviderProfile(null); setProfileChecked(false); setEditingProfile(false);
     setProfileCategories([]); setCategories([]); setProviders([]); setProviderRatingSummaries({});
-    setBookings([]); setBookingStatusFilter('ALL'); setReviewedBookingIds([]); setSelectedReviewBooking(null);
+    setBookings([]); setBookingStatusFilter('ALL'); setBookingSearch(''); setReviewedBookingIds([]); setSelectedReviewBooking(null);
     setReviewProvider(null); setProviderReviews([]); setPendingProviders([]);
     setSelectedProvider(null); setCategoryId(''); setScheduledAt(''); setAddress(''); setDescription('');
     setNotice('You have signed out.'); setError('');
@@ -406,7 +407,7 @@ function App() {
           {displayedProviders.length === 0 ? <div className="empty-state"><span>✳</span><h3>No professionals to show yet</h3><p>Try another category or check back as more providers join ServiceSphere.</p></div> :
             <div className="provider-grid">{displayedProviders.map(p => <article className="provider-card" key={p.id}><div className="provider-top"><span className="provider-avatar">{(p.fullName || 'P').slice(0,1)}</span><span className={p.available ? 'availability' : 'availability unavailable'}>{p.available ? 'Available' : 'Not available'}</span></div><h3>{p.fullName}</h3><p className="provider-area">{p.serviceArea || 'Service area not listed'}</p><p className="provider-bio">{p.bio || 'A local professional ready to help with your home service needs.'}</p><div className="provider-meta"><span>{p.experienceYears ?? 0} yrs experience · {providerRatingSummaries[p.id] ? `★ ${Number(providerRatingSummaries[p.id].averageRating).toFixed(1)} (${providerRatingSummaries[p.id].reviewCount})` : 'New provider'}</span><strong>₹{p.hourlyRate ?? '—'}<small> / hour</small></strong></div><div className="tag-row">{(p.categories || []).map(c => <span key={c}>{c}</span>)}</div><button className="outline-btn" disabled={!p.available || isProvider} onClick={() => { setSelectedProvider(p); if (!categoryId && p.categories?.length) { const match = categories.find(c => c.name === p.categories[0]); if (match) setCategoryId(String(match.id)); } }}>Request a service <span>↗</span></button><button className="review-link-btn" onClick={() => showProviderReviews(p)}>Read reviews</button></article>)}</div>}
         </> : <>
-          <section className="section-heading"><div><span className="eyebrow">YOUR ACTIVITY</span><h2>{isProvider ? 'Requests for your services' : 'Booking history'}</h2></div><div className="booking-filters"><label htmlFor="booking-status-filter">Status</label><select id="booking-status-filter" value={bookingStatusFilter} onChange={e => setBookingStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="PENDING">Pending</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Rejected</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option></select><span className="result-count">{visibleBookings.length} of {bookings.length}</span></div></section>
+          <section className="section-heading"><div><span className="eyebrow">YOUR ACTIVITY</span><h2>{isProvider ? 'Requests for your services' : 'Booking history'}</h2></div><div className="booking-filters"><input className="booking-search" type="search" value={bookingSearch} onChange={e => setBookingSearch(e.target.value)} placeholder="Search bookings" aria-label="Search bookings by provider, customer, category, address, or ID" /><label htmlFor="booking-status-filter">Status</label><select id="booking-status-filter" value={bookingStatusFilter} onChange={e => setBookingStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="PENDING">Pending</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Rejected</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option></select><span className="result-count">{visibleBookings.length} of {bookings.length}</span></div></section>
           {bookings.length === 0 ? <div className="empty-state"><span>⌂</span><h3>No bookings yet</h3><p>{isProvider ? 'New customer requests will appear here.' : 'Your service requests will appear here once you book a professional.'}</p><button className="primary-btn compact" onClick={() => setActiveTab('discover')}>Explore services ↗</button></div> : visibleBookings.length === 0 ? <div className="empty-state"><h3>No matching bookings</h3><p>There are no bookings with the selected status.</p><button className="outline-btn compact" onClick={() => setBookingStatusFilter('ALL')}>Show all bookings</button></div> :
             <div className="booking-list">{visibleBookings.map(b => <article className="booking-card" key={b.id}><div className="booking-icon">⌂</div><div className="booking-main"><span className="eyebrow">BOOKING #{b.id}</span><h3>{b.categoryName}</h3><p>{isProvider ? `Customer: ${b.customerName}` : `Professional: ${b.providerName}`} · {new Date(b.scheduledAt).toLocaleString()}</p><p className="muted">{b.serviceAddress}</p></div><div className="booking-actions"><span className={`status status-${b.status.toLowerCase()}`}>{b.status}</span>{isProvider && b.status === 'PENDING' && <><button onClick={() => updateBooking(b.id, 'ACCEPTED')} disabled={busy}>Accept</button><button className="text-danger" onClick={() => updateBooking(b.id, 'REJECTED')} disabled={busy}>Decline</button></>}{isProvider && b.status === 'ACCEPTED' && <button onClick={() => updateBooking(b.id, 'COMPLETED')} disabled={busy}>Mark complete</button>}{!isProvider && ['PENDING','ACCEPTED'].includes(b.status) && <button className="text-danger" onClick={() => cancelBooking(b.id)} disabled={busy}>Cancel booking</button>}{!isProvider && b.status === 'COMPLETED' && (reviewedBookingIds.includes(b.id) ? <span className="status status-completed">Reviewed</span> : <button onClick={() => setSelectedReviewBooking(b)} disabled={busy}>Leave a review</button>)}</div></article>)}</div>}
         </>)}
