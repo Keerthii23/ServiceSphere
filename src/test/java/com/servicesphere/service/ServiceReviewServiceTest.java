@@ -204,4 +204,28 @@ class ServiceReviewServiceTest {
         assertEquals(404, error.getStatusCode().value());
         verifyNoInteractions(reviewRepository);
     }
+
+    @Test
+    void rejectsReviewHistoryLookupWhenUserDoesNotExist() {
+        when(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> reviewService.getReviewedBookingIds("missing@example.com"));
+
+        assertEquals(404, error.getStatusCode().value());
+        verifyNoInteractions(reviewRepository);
+    }
+
+    @Test
+    void deniesProviderFromViewingCustomerReviewHistory() {
+        User providerAccount = mock(User.class);
+        when(providerAccount.getRole()).thenReturn("PROVIDER");
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(providerAccount));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> reviewService.getReviewedBookingIds("provider@example.com"));
+
+        assertEquals(403, error.getStatusCode().value());
+        verifyNoInteractions(reviewRepository);
+    }
 }
