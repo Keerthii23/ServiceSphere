@@ -32,6 +32,13 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports/
           if-no-files-found: warn
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: target/site/jacoco/
+          if-no-files-found: warn
 
   frontend:
     name: Test and build frontend (Node 22)
