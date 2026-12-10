@@ -51,7 +51,7 @@ class UserServiceTest {
         assertEquals("encoded-password", saved.getPassword());
         assertEquals("CUSTOMER", saved.getRole());
         verify(passwordEncoder).encode("Password123");
-        verify(userRepository).save(saved);
+        verify(userRepository).saveAndFlush(saved);
     }
 
     @Test
