@@ -53,6 +53,14 @@ public class ServiceBookingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This provider is not currently bookable.");
         }
 
+        boolean slotTaken = bookingRepository.existsByProviderIdAndScheduledAtAndStatusIn(
+                provider.getId(), request.getScheduledAt(),
+                List.of(BookingStatus.PENDING, BookingStatus.ACCEPTED));
+        if (slotTaken) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "This provider already has a booking at the selected time.");
+        }
+
         ServiceCategory category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service category not found."));
         if (!category.isActive() || provider.getCategories().stream().noneMatch(c -> c.getId().equals(category.getId()))) {
