@@ -127,3 +127,8 @@ Backend tests use an in-memory H2 database. GitHub Actions runs Java 25 Maven ve
 | `VITE_API_BASE_URL` | Optional frontend API base URL |
 
 Never commit real credentials, JWT secrets, or local `.env` files.
+
+
+## Deployment and operations
+
+For Docker Compose deployment, health checks, CI verification, and production hardening guidance, see [the deployment and operations guide](docs/deployment-operations.md). Database backup and restore procedures are documented in [docs/database-backup.md](docs/database-backup.md).
