@@ -180,6 +180,160 @@ class ServiceBookingServiceTest {
         assertEquals(BookingStatus.CANCELLED, response.status());
     }
 
+    @Test
+    void rejectsBookingWhenScheduledTimeIsMissing() {
+        request.setScheduledAt(null);
+
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("customer@example.com", request));
+        verifyNoInteractions(providerRepository, categoryRepository, bookingRepository);
+    }
+
+    @Test
+    void rejectsBookingWhenCustomerDoesNotExist() {
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("missing@example.com", request));
+        verifyNoInteractions(providerRepository, categoryRepository, bookingRepository);
+    }
+
+    @Test
+    void rejectsBookingWhenProviderDoesNotExist() {
+        when(providerRepository.findById(33L)).thenReturn(Optional.empty());
+
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("customer@example.com", request));
+        verifyNoInteractions(categoryRepository, bookingRepository);
+    }
+
+    @Test
+    void rejectsBookingWhenCategoryDoesNotExist() {
+        when(categoryRepository.findById(44L)).thenReturn(Optional.empty());
+
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("customer@example.com", request));
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void rejectsBookingWhenCategoryIsInactive() {
+        category.setActive(false);
+
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.createBooking("customer@example.com", request));
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void customerCanListOwnBookings() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.PENDING);
+        when(bookingRepository.findByCustomerIdOrderByScheduledAtDesc(11L)).thenReturn(java.util.List.of(booking));
+
+        var response = bookingService.getCustomerBookings("customer@example.com");
+
+        assertEquals(1, response.size());
+        assertEquals(BookingStatus.PENDING, response.get(0).status());
+    }
+
+    @Test
+    void providerCanListAssignedBookings() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.PENDING);
+        when(bookingRepository.findByProviderUserIdOrderByScheduledAtDesc(22L)).thenReturn(java.util.List.of(booking));
+
+        var response = bookingService.getProviderBookings("provider@example.com");
+
+        assertEquals(1, response.size());
+        assertEquals(BookingStatus.PENDING, response.get(0).status());
+    }
+
+    @Test
+    void customerCannotUseProviderBookingList() {
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.getProviderBookings("customer@example.com"));
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void providerCannotUseCustomerBookingList() {
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.getCustomerBookings("provider@example.com"));
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void rejectsProviderStatusOutsideAllowedValues() {
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.updateProviderStatus("provider@example.com", 7L, BookingStatus.PENDING));
+        verify(bookingRepository, never()).findById(any());
+    }
+
+    @Test
+    void rejectsProviderStatusWhenBookingDoesNotExist() {
+        when(bookingRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.updateProviderStatus("provider@example.com", 7L, BookingStatus.ACCEPTED));
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void providerCanRejectOwnPendingBooking() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.PENDING);
+        when(bookingRepository.findById(7L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.save(booking)).thenReturn(booking);
+
+        var response = bookingService.updateProviderStatus("provider@example.com", 7L, BookingStatus.REJECTED);
+
+        assertEquals(BookingStatus.REJECTED, response.status());
+    }
+
+    @Test
+    void providerCanCompleteOwnAcceptedBooking() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.ACCEPTED);
+        when(bookingRepository.findById(7L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.save(booking)).thenReturn(booking);
+
+        var response = bookingService.updateProviderStatus("provider@example.com", 7L, BookingStatus.COMPLETED);
+
+        assertEquals(BookingStatus.COMPLETED, response.status());
+    }
+
+    @Test
+    void customerCanCancelOwnAcceptedBooking() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.ACCEPTED);
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.save(booking)).thenReturn(booking);
+
+        var response = bookingService.cancelCustomerBooking("customer@example.com", 7L);
+
+        assertEquals(BookingStatus.CANCELLED, response.status());
+    }
+
+    @Test
+    void rejectsCancellationWhenBookingDoesNotBelongToCustomer() {
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.empty());
+
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.cancelCustomerBooking("customer@example.com", 7L));
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsCancellationAfterBookingIsCompleted() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.COMPLETED);
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
+
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.cancelCustomerBooking("customer@example.com", 7L));
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void providerCannotCancelCustomerBooking() {
+        assertThrows(ResponseStatusException.class,
+                () -> bookingService.cancelCustomerBooking("provider@example.com", 7L));
+        verifyNoInteractions(bookingRepository);
+    }
+
     private ServiceBooking bookingFor(User assignedProvider, User bookingCustomer, BookingStatus status) {
         when(provider.getUser()).thenReturn(assignedProvider);
         ServiceBooking booking = new ServiceBooking();
