@@ -262,6 +262,56 @@ class ServiceProviderControllerTest {
         verifyNoInteractions(providerService, providerMapper);
     }
 
+    @Test
+    void mapsInvalidProfileUpdatesToBadRequest() {
+        User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(user.getId()).thenReturn(12L);
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.providerExistsForUser(12L)).thenReturn(true);
+        when(providerService.updateProviderProfile(eq(12L), any(ServiceProviderRequest.class)))
+                .thenThrow(new IllegalArgumentException("Hourly rate must be positive."));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateMyProviderProfile(new ServiceProviderRequest()));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertEquals("Hourly rate must be positive.", error.getReason());
+    }
+
+    @Test
+    void returnsNotFoundWhenUserDoesNotExistDuringProfileUpdate() {
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateMyProviderProfile(new ServiceProviderRequest()));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
+    @Test
+    void returnsNotFoundWhenUserDoesNotExistDuringAvailabilityUpdate() {
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateMyAvailability(new UpdateProviderAvailabilityRequest(true)));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
+    @Test
+    void returnsNotFoundWhenUserDoesNotExistDuringProfileCreation() {
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.createProviderProfile(new ServiceProviderRequest()));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
     private User providerUser() {
         return mock(User.class);
     }
