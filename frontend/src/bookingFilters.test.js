@@ -11,6 +11,10 @@ const bookings = [
 ];
 
 describe('filterBookings', () => {
+  it('ignores null and non-object booking rows in mixed API payloads', () => {
+    expect(filterBookings([null, undefined, ...bookings]).map(booking => booking.id))
+      .toEqual(bookings.map(booking => booking.id));
+  });
   it('returns all bookings when all statuses are selected', () => {
     expect(filterBookings(bookings, 'ALL')).toEqual(bookings);
   });
