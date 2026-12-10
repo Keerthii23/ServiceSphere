@@ -70,6 +70,7 @@ function App() {
       api('/api/providers/available', { token, signal }),
       api('/api/reviews/provider-summaries', { token, signal })
     ]);
+    if (signal?.aborted) return;
     setCategories(categoryData || []);
     setProviders(providerData || []);
     setProviderRatingSummaries(Object.fromEntries(
@@ -78,7 +79,8 @@ function App() {
   }
   async function loadPendingProviders(token, signal) {
     try {
-      setPendingProviders(await api('/api/admin/providers/pending', { token, signal }) || []);
+      const pending = await api('/api/admin/providers/pending', { token, signal });
+      if (!signal?.aborted) setPendingProviders(pending || []);
     } catch (e) {
       if (!signal?.aborted) setError(e.message);
     }
@@ -86,7 +88,8 @@ function App() {
 
   async function loadReviewedBookingIds(token, signal) {
     try {
-      setReviewedBookingIds(await api('/api/bookings/reviewed', { token, signal }) || []);
+      const reviewedIds = await api('/api/bookings/reviewed', { token, signal });
+      if (!signal?.aborted) setReviewedBookingIds(reviewedIds || []);
     } catch (e) {
       if (!signal?.aborted) setError(e.message);
     }
@@ -94,7 +97,8 @@ function App() {
 
   async function loadBookings(token, role = session?.role, signal) {
     const endpoint = role === 'PROVIDER' ? '/api/bookings/provider' : '/api/bookings/my';
-    setBookings(await api(endpoint, { token, signal }) || []);
+    const bookingData = await api(endpoint, { token, signal });
+    if (!signal?.aborted) setBookings(bookingData || []);
   }
 
   useEffect(() => {
