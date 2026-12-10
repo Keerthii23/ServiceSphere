@@ -72,3 +72,10 @@
 .booking-search{width:220px;border:1px solid #dfe5dd;border-radius:8px;background:#fff;padding:10px 13px;outline:none;color:#20362c;font-size:12px}
 .booking-search:focus{border-color:#648d76;box-shadow:0 0 0 3px #dce9df}
 @media(max-width:620px){.booking-search{width:100%}}
+
+
+.admin-summary { margin-bottom: 2rem; }
+.admin-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
+.admin-summary-card { display: flex; flex-direction: column; gap: .65rem; padding: 1.15rem; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--paper, #fff); }
+.admin-summary-card span { color: var(--muted, #647078); font-size: .82rem; }
+.admin-summary-card strong { font-size: 1.8rem; line-height: 1.1; }
