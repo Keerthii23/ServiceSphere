@@ -25,6 +25,17 @@ describe('filterReviews', () => {
     expect(filterReviews([], 'ALL', '')).toEqual([]);
   });
 
+  it('returns an empty list for non-array input and ignores malformed rows', () => {
+    expect(filterReviews(null)).toEqual([]);
+    expect(filterReviews({ rating: 5 })).toEqual([]);
+    expect(filterReviews([null, undefined, ...reviews])).toEqual(reviews);
+  });
+
+  it('handles null fields and trims whitespace-only search queries', () => {
+    expect(filterReviews([{ id: 9, customerName: null, comment: null }], 'ALL', 'x')).toEqual([]);
+    expect(filterReviews(reviews, 'ALL', '   ')).toEqual(reviews);
+  });
+
   it('does not mutate the supplied reviews', () => {
     const source = [...reviews];
     filterReviews(source, '5', '');
