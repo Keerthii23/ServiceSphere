@@ -84,12 +84,14 @@ jobs:
             sleep 5
           done
           grep -q '"status":"UP"' /tmp/servicesphere-health.json
-          curl --fail --silent http://localhost:5173/api/categories | jq -e 'length == 8'
           curl --fail --silent http://localhost:5173 | grep -q 'ServiceSphere'
-          curl --fail --silent -X POST http://localhost:5173/api/auth/login \
+          login_response=$(curl --fail --silent -X POST http://localhost:5173/api/auth/login \
             -H 'Content-Type: application/json' \
-            -d '{"email":"admin-ci@example.com","password":"ci-admin-password-12345"}' \
-            | jq -e '.role == "ADMIN" and (.token | length > 0)'
+            -d '{"email":"admin-ci@example.com","password":"ci-admin-password-12345"}')
+          echo "$login_response" | jq -e '.role == "ADMIN" and (.token | length > 0)'
+          admin_token=$(echo "$login_response" | jq -r '.token')
+          curl --fail --silent http://localhost:5173/api/categories \
+            -H "Authorization: Bearer $admin_token" | jq -e 'length == 8'
       - name: Show container logs on failure
         if: failure()
         run: docker compose logs
