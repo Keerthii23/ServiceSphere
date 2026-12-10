@@ -26,6 +26,8 @@ public interface ServiceProviderRepository
             String verificationStatus);
 
     boolean existsByUserId(Long userId);
+    long countByVerificationStatus(String verificationStatus);
+    long countByAvailableTrueAndVerificationStatus(String verificationStatus);
 
     @Query(value = """
             select distinct provider from ServiceProvider provider
