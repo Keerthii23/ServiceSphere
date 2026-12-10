@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { api } from './api';
+import AdminCategoryManager from './AdminCategoryManager';
 import { buildProviderProfilePayload, providerRegistrationPath } from './providerOnboarding';
 import { getProviderProfileStatus } from './providerProfileStatus';
 import { filterProviders, sortProviders } from './providerDiscovery';
@@ -371,15 +372,15 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#home"><span className="brand-mark">S</span> ServiceSphere</a>
         <nav>{isAdmin
-          ? <button className={activeTab === 'reviews' ? 'nav-active' : ''} onClick={() => { setActiveTab('reviews'); loadPendingProviders(session.token); }}>Review providers</button>
+          ? <><button className={activeTab === 'reviews' ? 'nav-active' : ''} onClick={() => { setActiveTab('reviews'); loadPendingProviders(session.token); }}>Review providers</button><button className={activeTab === 'categories' ? 'nav-active' : ''} onClick={() => setActiveTab('categories')}>Manage categories</button></>
           : <><button className={activeTab === 'discover' ? 'nav-active' : ''} onClick={() => setActiveTab('discover')}>Discover</button><button className={activeTab === 'bookings' ? 'nav-active' : ''} onClick={() => { setActiveTab('bookings'); loadBookings(session.token); }}>My bookings</button></>}
         </nav>
         <div className="account"><span className="avatar">{(session.fullName || session.email || 'U').slice(0,1).toUpperCase()}</span><span className="account-name">{session.fullName || session.email}</span><button className="logout" onClick={logout}>Sign out</button></div>
       </header>
       <main className="dashboard">
-        <section className="welcome-row"><div><span className="eyebrow">SERVICE THAT FITS YOUR DAY</span><h1>{isAdmin ? 'Provider verification desk.' : activeTab === 'discover' ? 'Make room for what matters.' : 'Your service schedule.'}</h1><p>{isAdmin ? 'Review professional profiles before they become visible in the marketplace.' : activeTab === 'discover' ? 'Find a trusted professional for the jobs on your list.' : 'Track requests and stay up to date on every visit.'}</p></div><div className="welcome-stamp">✳ <span>HOME, MADE<br />EASIER</span></div></section>
+        <section className="welcome-row"><div><span className="eyebrow">SERVICE THAT FITS YOUR DAY</span><h1>{isAdmin ? activeTab === 'categories' ? 'Manage service categories.' : 'Provider verification desk.' : activeTab === 'discover' ? 'Make room for what matters.' : 'Your service schedule.'}</h1><p>{isAdmin ? activeTab === 'categories' ? 'Create, edit, and temporarily deactivate marketplace services.' : 'Review professional profiles before they become visible in the marketplace.' : activeTab === 'discover' ? 'Find a trusted professional for the jobs on your list.' : 'Track requests and stay up to date on every visit.'}</p></div><div className="welcome-stamp">✳ <span>HOME, MADE<br />EASIER</span></div></section>
         {notice && <p className="notice">{notice}</p>}{error && <p className="error">{error}</p>}
-        {isAdmin ? <>
+        {isAdmin ? activeTab === 'categories' ? <AdminCategoryManager token={session.token} /> : <>
           <section className="section-heading"><div><span className="eyebrow">ADMINISTRATION</span><h2>Pending provider profiles</h2></div><span className="result-count">{pendingProviders.length} awaiting review</span></section>
           {pendingProviders.length === 0 ? <div className="empty-state"><span>✓</span><h3>All caught up</h3><p>There are no provider profiles waiting for verification.</p></div> :
             <div className="booking-list">{pendingProviders.map(provider => <article className="booking-card admin-provider-card" key={provider.id}>
