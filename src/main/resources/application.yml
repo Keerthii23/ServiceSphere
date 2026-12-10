@@ -1,0 +1,20 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/servicesphere}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+
+servicesphere:
+  jwt:
+    secret: ${SERVICESPHERE_JWT_SECRET}
+    expiration: ${SERVICESPHERE_JWT_EXPIRATION:3600000}
+  admin:
+    email: ${SERVICESPHERE_ADMIN_EMAIL:}
+    password: ${SERVICESPHERE_ADMIN_PASSWORD:}
+    full-name: ${SERVICESPHERE_ADMIN_FULL_NAME:ServiceSphere Admin}

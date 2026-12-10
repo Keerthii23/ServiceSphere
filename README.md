@@ -1,41 +1,102 @@
 # ServiceSphere
 
-ServiceSphere is a Spring Boot application for a home-services marketplace. It provides APIs for customer authentication, service categories, and service-provider discovery and profiles.
+ServiceSphere is a home-services marketplace built with Spring Boot, MySQL, React, and Vite. Customers can discover professionals and request bookings; providers can manage their profiles and booking requests; administrators can review provider profiles.
 
 ## Requirements
 
 - Java 25
 - Maven 3.9+
-- MySQL 8+ for local development
+- MySQL 8+
+- Node.js 22+ and npm 10+
 
-## Configuration
+## Backend setup
 
-Set the following environment-backed properties in your local Spring configuration:
+1. Create a MySQL database:
 
-- Database URL, username, and password for your MySQL instance.
-- `servicesphere.jwt.secret`: a strong secret of at least 32 bytes.
-- `servicesphere.jwt.expiration`: token lifetime in milliseconds.
-- `servicesphere.admin.email` and `servicesphere.admin.password`: optional initial administrator credentials. Set both to provision the first admin account at startup; use a unique email and a password of at least 12 characters.
-- `servicesphere.admin.full-name`: optional display name for the initial administrator.
+   ```sql
+   CREATE DATABASE servicesphere;
+   ```
 
-Never commit production credentials or JWT secrets. The administrator account is never publicly registerable; configure its credentials through environment variables.
+2. Copy `.env.example` as a reference and set the variables in your terminal or IDE run configuration. Spring Boot reads environment variables directly; it does not automatically load a `.env` file.
 
-## Build and test
+   PowerShell example:
+
+   ```powershell
+   $env:DB_URL = "jdbc:mysql://localhost:3306/servicesphere"
+   $env:DB_USERNAME = "root"
+   $env:DB_PASSWORD = "your-mysql-password"
+   $env:SERVICESPHERE_JWT_SECRET = "replace-with-a-random-secret-of-at-least-32-bytes"
+   $env:SERVICESPHERE_JWT_EXPIRATION = "3600000"
+
+   # Optional: configure the first administrator account.
+   $env:SERVICESPHERE_ADMIN_EMAIL = "admin@example.com"
+   $env:SERVICESPHERE_ADMIN_PASSWORD = "use-a-unique-password-of-at-least-12-characters"
+   $env:SERVICESPHERE_ADMIN_FULL_NAME = "ServiceSphere Admin"
+   ```
+
+   Generate a strong JWT secret instead of using the example value. Set both administrator variables or leave both unset. The first admin account is created at startup only when both admin credentials are configured. Public registration cannot create admin accounts.
+
+3. Start the backend from the repository root:
+
+   ```bash
+   mvn spring-boot:run
+   ```
+
+   The API runs at `http://localhost:8080`. Default service categories are inserted on first startup. The default JPA schema mode is `update`; set `JPA_DDL_AUTO=validate` when deploying against a schema managed separately.
+
+4. Check backend health:
+
+   ```text
+   GET http://localhost:8080/api/health
+   ```
+
+## Frontend setup
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (usually `http://localhost:5173`). Vite proxies `/api` requests to `http://localhost:8080`. To use a separately hosted backend, set `VITE_API_BASE_URL` in `frontend/.env.local`.
+
+## Main workflows
+
+- **Customers:** register, sign in, browse categories and available professionals, create bookings, view booking history, and cancel eligible bookings.
+- **Providers:** register, submit a profile, edit and resubmit profile details, wait for admin verification, toggle availability after approval, and manage booking requests.
+- **Administrators:** sign in with the provisioned admin account, review pending provider profiles, and approve or reject them.
+
+## Tests and production build
+
+Backend:
 
 ```bash
 mvn clean verify
 ```
 
-The automated test suite uses an in-memory H2 database for tests. The GitHub Actions workflow runs the Maven verification lifecycle for pull requests targeting `main` and `develop`.
+Frontend:
 
-## Current API areas
+```bash
+cd frontend
+npm test
+npm run build
+```
 
-- `/api/auth`: registration, login, and current-user details.
-- `/api/categories`: active service categories.
-- `/api/providers`: verified/available providers, provider profiles, and provider availability controls.
-- `/api/admin/providers/pending`: administrator-only pending provider review queue.
-- `PATCH /api/admin/providers/{id}/verification`: administrator-only provider approval or rejection.
+Backend tests use an in-memory H2 database. GitHub Actions runs Java 25 Maven verification and Node 22 frontend tests/build for pull requests targeting `develop`.
 
-## Development
+## Important configuration
 
-Create feature branches from `develop`, add tests for behavior changes, and submit pull requests against `develop`.
+| Environment variable | Purpose |
+|---|---|
+| `DB_URL` | MySQL JDBC URL |
+| `DB_USERNAME` / `DB_PASSWORD` | MySQL credentials |
+| `SERVICESPHERE_JWT_SECRET` | Required JWT signing secret (at least 32 bytes) |
+| `SERVICESPHERE_JWT_EXPIRATION` | JWT lifetime in milliseconds (default: 3600000) |
+| `SERVICESPHERE_ADMIN_EMAIL` / `SERVICESPHERE_ADMIN_PASSWORD` | Optional first admin credentials |
+| `SERVICESPHERE_ADMIN_FULL_NAME` | Optional admin display name |
+| `JPA_DDL_AUTO` | Hibernate schema mode (default: `update`) |
+| `VITE_API_BASE_URL` | Optional frontend API base URL |
+
+Never commit real credentials, JWT secrets, or local `.env` files.
