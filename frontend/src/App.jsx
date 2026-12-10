@@ -5,6 +5,7 @@ import { buildProviderProfilePayload, providerRegistrationPath } from './provide
 import { getProviderProfileStatus } from './providerProfileStatus';
 import { filterProviders, sortProviders } from './providerDiscovery';
 import { filterBookings } from './bookingFilters';
+import { filterReviews } from './reviewFilters';
 
 const readSession = () => {
   try { return JSON.parse(localStorage.getItem('servicesphere.session') || 'null'); }
@@ -36,6 +37,8 @@ function App() {
   const [reviewComment, setReviewComment] = useState('');
   const [reviewProvider, setReviewProvider] = useState(null);
   const [providerReviews, setProviderReviews] = useState([]);
+  const [reviewSearch, setReviewSearch] = useState('');
+  const [reviewRatingFilter, setReviewRatingFilter] = useState('ALL');
   const [pendingProviders, setPendingProviders] = useState([]);
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [selectedRescheduleBooking, setSelectedRescheduleBooking] = useState(null);
@@ -59,6 +62,10 @@ function App() {
   const visibleBookings = useMemo(
     () => filterBookings(bookings, bookingStatusFilter, bookingSearch, bookingDateFilter),
     [bookings, bookingStatusFilter, bookingSearch, bookingDateFilter]
+  );
+  const filteredProviderReviews = useMemo(
+    () => filterReviews(providerReviews, reviewRatingFilter, reviewSearch),
+    [providerReviews, reviewRatingFilter, reviewSearch]
   );
   const matchingProviders = useMemo(
     () => filterProviders(providers, categories, categoryId, providerSearch, { minRate: providerMinRate, maxRate: providerMaxRate }),
@@ -471,12 +478,20 @@ function App() {
           <button className="modal-close" onClick={() => setReviewProvider(null)} aria-label="Close">×</button>
           <span className="eyebrow">CUSTOMER FEEDBACK</span>
           <h2 id="provider-reviews-title">Reviews for {reviewProvider.fullName}</h2>
-          {providerReviews.length === 0 ? <div className="empty-state"><h3>No reviews yet</h3><p>Completed customers can leave the first review for this professional.</p></div> :
-            <div className="review-list">{providerReviews.map(review => <article className="review-item" key={review.id}>
-              <div className="review-item-heading"><strong>{review.customerName}</strong><span>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)} <b>{review.rating}/5</b></span></div>
-              <p>{review.comment || 'No written comment.'}</p>
-              <small>{review.createdAt ? new Date(review.createdAt).toLocaleDateString() : ''}</small>
-            </article>)}</div>}
+          {providerReviews.length === 0 ? <div className="empty-state"><h3>No reviews yet</h3><p>Completed customers can leave the first review for this professional.</p></div> : <>
+            <div className="review-filters">
+              <input type="search" value={reviewSearch} onChange={e => setReviewSearch(e.target.value)} placeholder="Search reviews" aria-label="Search reviews by customer or comment" />
+              <select value={reviewRatingFilter} onChange={e => setReviewRatingFilter(e.target.value)} aria-label="Filter reviews by rating">
+                <option value="ALL">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option>
+              </select>
+            </div>
+            {filteredProviderReviews.length === 0 ? <div className="empty-state"><h3>No matching reviews</h3><p>Try a different rating or search term.</p></div> :
+              <div className="review-list">{filteredProviderReviews.map(review => <article className="review-item" key={review.id}>
+                <div className="review-item-heading"><strong>{review.customerName}</strong><span>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)} <b>{review.rating}/5</b></span></div>
+                <p>{review.comment || 'No written comment.'}</p>
+                <small>{review.createdAt ? new Date(review.createdAt).toLocaleDateString() : ''}</small>
+              </article>)}</div>}
+          </>}
         </section>
       </div>}
     </div>
