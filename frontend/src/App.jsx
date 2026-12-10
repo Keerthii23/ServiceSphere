@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { api } from './api';
+import { buildProviderProfilePayload, providerRegistrationPath } from './providerOnboarding';
 
 const readSession = () => {
   try { return JSON.parse(localStorage.getItem('servicesphere.session') || 'null'); }
@@ -10,6 +11,11 @@ const readSession = () => {
 function App() {
   const [session, setSession] = useState(readSession);
   const [mode, setMode] = useState('login');
+  const [accountType, setAccountType] = useState('CUSTOMER');
+  const [providerProfile, setProviderProfile] = useState(null);
+  const [profileChecked, setProfileChecked] = useState(false);
+  const [profileForm, setProfileForm] = useState({ bio: '', experienceYears: '0', serviceArea: '', hourlyRate: '' });
+  const [profileCategories, setProfileCategories] = useState([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -57,8 +63,16 @@ function App() {
   useEffect(() => {
     if (!session?.token) return;
     let cancelled = false;
-    Promise.all([loadMarketplace(session.token), loadBookings(session.token, session.role)])
-      .catch(e => { if (!cancelled) setError(e.message); });
+    const tasks = [loadMarketplace(session.token), loadBookings(session.token, session.role)];
+    if (session.role === 'PROVIDER') {
+      tasks.push(api('/api/providers/me', { token: session.token })
+        .then(profile => { if (!cancelled) setProviderProfile(profile); })
+        .catch(() => { if (!cancelled) setProviderProfile(null); })
+        .finally(() => { if (!cancelled) setProfileChecked(true); }));
+    } else {
+      setProfileChecked(true);
+    }
+    Promise.all(tasks).catch(e => { if (!cancelled) setError(e.message); });
     return () => { cancelled = true; };
   }, [session?.token, session?.role]);
 
@@ -66,14 +80,31 @@ function App() {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
       const payload = mode === 'register' ? { fullName, email, password } : { email, password };
-      const result = await api(`/api/auth/${mode === 'register' ? 'register' : 'login'}`, {
+      const endpoint = mode === 'register' ? providerRegistrationPath(accountType) : '/api/auth/login';
+      const result = await api(endpoint, {
         method: 'POST', body: JSON.stringify(payload)
       });
       if (mode === 'register') {
-        setMode('login'); setNotice('Account created. Sign in to explore available services.');
+        setMode('login'); setNotice(accountType === 'PROVIDER'
+          ? 'Provider account created. Sign in to complete your professional profile.'
+          : 'Account created. Sign in to explore available services.');
       } else {
         saveSession({ token: result.token, fullName: result.fullName, email: result.email, role: result.role });
       }
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function createProviderProfile(event) {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    try {
+      const profile = await api('/api/providers/profile', {
+        token: session.token,
+        method: 'POST',
+        body: JSON.stringify(buildProviderProfilePayload(profileForm, profileCategories))
+      });
+      setProviderProfile(profile);
+      setNotice('Your professional profile was submitted. It will remain unavailable until it is verified.');
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -141,7 +172,10 @@ function App() {
           <h2>{mode === 'login' ? 'Sign in to your space' : 'Create your account'}</h2>
           <p className="muted">{mode === 'login' ? 'Your next home task is closer than you think.' : 'Join ServiceSphere and find the help you need.'}</p>
           <form onSubmit={submitAuth} className="form-stack">
-            {mode === 'register' && <label>Full name<input required minLength="2" maxLength="100" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your name" /></label>}
+            {mode === 'register' && <>
+              <label>Full name<input required minLength="2" maxLength="100" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your name" /></label>
+              <label>Account type<select value={accountType} onChange={e => setAccountType(e.target.value)}><option value="CUSTOMER">Customer — find services</option><option value="PROVIDER">Service provider — offer services</option></select></label>
+            </>}
             <label>Email address<input required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
             <label>Password<input required type="password" minLength="8" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" /></label>
             <button className="primary-btn" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'} <span>↗</span></button>
@@ -164,7 +198,18 @@ function App() {
       <main className="dashboard">
         <section className="welcome-row"><div><span className="eyebrow">SERVICE THAT FITS YOUR DAY</span><h1>{activeTab === 'discover' ? 'Make room for what matters.' : 'Your service schedule.'}</h1><p>{activeTab === 'discover' ? 'Find a trusted professional for the jobs on your list.' : 'Track requests and stay up to date on every visit.'}</p></div><div className="welcome-stamp">✳ <span>HOME, MADE<br />EASIER</span></div></section>
         {notice && <p className="notice">{notice}</p>}{error && <p className="error">{error}</p>}
-        {activeTab === 'discover' ? <>
+        {isProvider && profileChecked && !providerProfile ? <section className="auth-card provider-onboarding">
+          <span className="eyebrow">PROFESSIONAL ONBOARDING</span><h2>Set up your service profile</h2>
+          <p className="muted">Tell customers what you do, where you work, and your hourly rate. Your profile will be reviewed before it appears in discovery.</p>
+          <form className="form-stack" onSubmit={createProviderProfile}>
+            <label>Professional bio<textarea rows="4" maxLength="1000" value={profileForm.bio} onChange={e => setProfileForm(v => ({ ...v, bio: e.target.value }))} placeholder="Describe your services and experience" /></label>
+            <label>Years of experience<input required type="number" min="0" max="60" value={profileForm.experienceYears} onChange={e => setProfileForm(v => ({ ...v, experienceYears: e.target.value }))} /></label>
+            <label>Service area<input required maxLength="150" value={profileForm.serviceArea} onChange={e => setProfileForm(v => ({ ...v, serviceArea: e.target.value }))} placeholder="City or areas you serve" /></label>
+            <label>Hourly rate (₹)<input required type="number" min="0.01" max="99999999" step="0.01" value={profileForm.hourlyRate} onChange={e => setProfileForm(v => ({ ...v, hourlyRate: e.target.value }))} /></label>
+            <fieldset><legend>Services you provide</legend><div className="category-strip">{categories.map(category => <label className="category-chip" key={category.id}><input type="checkbox" checked={profileCategories.includes(String(category.id))} onChange={e => setProfileCategories(current => e.target.checked ? [...current, String(category.id)] : current.filter(id => id !== String(category.id)))} />{category.name}</label>)}</div></fieldset>
+            <button className="primary-btn" disabled={busy || profileCategories.length === 0}>{busy ? 'Submitting profile…' : 'Submit professional profile ↗'}</button>
+          </form>
+        </section> : activeTab === 'discover' ? <>
           <section className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>Find your service</h2></div><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></section>
           <div className="category-strip">{categories.map((c, i) => <button key={c.id} className={String(c.id) === categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => setCategoryId(String(c.id) === categoryId ? '' : String(c.id))}><span>{['⌂','✦','⌁','✳','◈','⌘'][i % 6]}</span>{c.name}</button>)}</div>
           <section className="section-heading provider-heading"><div><span className="eyebrow">LOCAL PROFESSIONALS</span><h2>Available experts</h2></div><span className="result-count">{filteredProviders.length} professionals</span></section>
