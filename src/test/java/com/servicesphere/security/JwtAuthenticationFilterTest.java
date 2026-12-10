@@ -121,4 +121,19 @@ class JwtAuthenticationFilterTest {
 
         assertSame(existing, SecurityContextHolder.getContext().getAuthentication());
     }
+
+    @Test
+    void illegalArgumentDuringTokenParsingDoesNotAuthenticateRequest() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer invalid-argument-token");
+        MockFilterChain chain = new MockFilterChain();
+        when(jwtService.extractEmail("invalid-argument-token"))
+                .thenThrow(new IllegalArgumentException("Invalid token input"));
+
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+
+        assertNotNull(chain.getRequest());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(jwtService, never()).isTokenValid(anyString(), any());
+    }
 }
