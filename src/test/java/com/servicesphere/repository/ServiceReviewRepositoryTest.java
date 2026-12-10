@@ -115,9 +115,10 @@ class ServiceReviewRepositoryTest {
         duplicate.setCustomer(persistedCustomer);
         duplicate.setProvider(persistedProvider);
         duplicate.setRating(4);
-        entityManager.persist(duplicate);
-
-        assertThrows(PersistenceException.class, entityManager::flush);
+        assertThrows(PersistenceException.class, () -> {
+            entityManager.persist(duplicate);
+            entityManager.flush();
+        });
     }
 
     private ServiceBooking booking(LocalDateTime scheduledAt) {
