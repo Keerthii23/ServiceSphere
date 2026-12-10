@@ -4,6 +4,10 @@ package com.servicesphere.service;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.math.BigDecimal;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +53,23 @@ public class ServiceProviderService {
 
     public List<ServiceProvider> getVerifiedProviders() {
         return providerRepository.findByVerificationStatus("VERIFIED");
+    }
+
+    public Page<ServiceProvider> searchVerifiedProviders(
+            String area, Long categoryId, BigDecimal minRate, BigDecimal maxRate,
+            Boolean available, Pageable pageable) {
+        String normalizedArea = area == null || area.isBlank() ? null : area.trim();
+        if (minRate != null && minRate.signum() < 0) {
+            throw new IllegalArgumentException("Minimum hourly rate cannot be negative.");
+        }
+        if (maxRate != null && maxRate.signum() < 0) {
+            throw new IllegalArgumentException("Maximum hourly rate cannot be negative.");
+        }
+        if (minRate != null && maxRate != null && minRate.compareTo(maxRate) > 0) {
+            throw new IllegalArgumentException("Minimum hourly rate cannot exceed maximum hourly rate.");
+        }
+        return providerRepository.searchVerifiedProviders(
+                normalizedArea, categoryId, minRate, maxRate, available, pageable);
     }
 
     public List<ServiceProvider> getAvailableProviders() {

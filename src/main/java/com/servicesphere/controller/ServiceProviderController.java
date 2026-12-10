@@ -2,6 +2,13 @@
 package com.servicesphere.controller;
 
 import java.util.List;
+import java.math.BigDecimal;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +50,30 @@ public class ServiceProviderController {
         this.providerService = providerService;
         this.providerMapper = providerMapper;
         this.userRepository = userRepository;
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<Page<ServiceProviderResponse>> searchProviders(
+            @RequestParam(required = false) String area,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) BigDecimal minRate,
+            @RequestParam(required = false) BigDecimal maxRate,
+            @RequestParam(required = false) Boolean available,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        if (page < 0 || size < 1 || size > 50) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Page must be zero or greater and size must be between 1 and 50.");
+        }
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        try {
+            Page<ServiceProviderResponse> results = providerService.searchVerifiedProviders(
+                    area, categoryId, minRate, maxRate, available, pageable)
+                    .map(providerMapper::toResponse);
+            return ResponseEntity.ok(results);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
     }
 
     // Get all verified service providers
