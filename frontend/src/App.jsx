@@ -33,7 +33,6 @@ function App() {
   const [error, setError] = useState('');
 
   const isProvider = session?.role === 'PROVIDER';
-  const bookingEndpoint = isProvider ? '/api/bookings/provider' : '/api/bookings/my';
   const filteredProviders = useMemo(() => providers.filter(p =>
     !categoryId || (p.categories || []).includes(categories.find(c => String(c.id) === categoryId)?.name)
   ), [providers, categoryId, categories]);
@@ -67,7 +66,11 @@ function App() {
     if (session.role === 'PROVIDER') {
       tasks.push(api('/api/providers/me', { token: session.token })
         .then(profile => { if (!cancelled) setProviderProfile(profile); })
-        .catch(() => { if (!cancelled) setProviderProfile(null); })
+        .catch(e => {
+          if (cancelled) return;
+          if (e.status === 404) setProviderProfile(null);
+          else setError(e.message);
+        })
         .finally(() => { if (!cancelled) setProfileChecked(true); }));
     } else {
       setProfileChecked(true);

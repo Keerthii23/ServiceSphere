@@ -101,6 +101,17 @@ describe('api client', () => {
     await expect(api('/api/unavailable')).rejects.toThrow('Request failed (503)');
   });
 
+  it('preserves the HTTP status on API errors', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Profile not found' }), { status: 404 })
+    ));
+
+    await expect(api('/api/providers/me')).rejects.toMatchObject({
+      message: 'Profile not found',
+      status: 404
+    });
+  });
+
   it('propagates network failures to the caller', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Network unavailable')));
 

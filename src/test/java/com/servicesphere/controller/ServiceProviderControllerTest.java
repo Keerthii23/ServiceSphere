@@ -89,12 +89,29 @@ class ServiceProviderControllerTest {
         ServiceProvider provider = mock(ServiceProvider.class);
         ServiceProviderResponse expected = response();
         when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.providerExistsForUser(12L)).thenReturn(true);
         when(providerService.getProviderByUserId(12L)).thenReturn(provider);
         when(providerMapper.toResponse(provider)).thenReturn(expected);
 
         var result = controller.getMyProviderProfile();
 
         assertEquals(expected, result.getBody());
+    }
+
+    @Test
+    void returnsNotFoundWhenProviderHasNoProfile() {
+        User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(user.getId()).thenReturn(12L);
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.providerExistsForUser(12L)).thenReturn(false);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.getMyProviderProfile());
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verify(providerService, never()).getProviderByUserId(anyLong());
+        verifyNoInteractions(providerMapper);
     }
 
     @Test
