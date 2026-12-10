@@ -59,6 +59,9 @@ jobs:
     env:
       DB_PASSWORD: ci-test-root-password
       SERVICESPHERE_JWT_SECRET: ci-test-jwt-secret-with-at-least-thirty-two-bytes
+      SERVICESPHERE_ADMIN_EMAIL: admin-ci@example.com
+      SERVICESPHERE_ADMIN_PASSWORD: ci-admin-password-12345
+      SERVICESPHERE_ADMIN_FULL_NAME: CI Administrator
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -66,3 +69,30 @@ jobs:
         run: docker compose config --quiet
       - name: Build backend and frontend images
         run: docker compose build
+      - name: Start full stack
+        run: docker compose up -d
+      - name: Verify backend, seeded categories, admin login, and frontend proxy
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:5173/api/health > /tmp/servicesphere-health.json; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              docker compose logs
+              exit 1
+            fi
+            sleep 5
+          done
+          grep -q '"status":"UP"' /tmp/servicesphere-health.json
+          curl --fail --silent http://localhost:5173/api/categories | jq -e 'length == 8'
+          curl --fail --silent http://localhost:5173 | grep -q 'ServiceSphere'
+          curl --fail --silent -X POST http://localhost:5173/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"admin-ci@example.com","password":"ci-admin-password-12345"}' \
+            | jq -e '.role == "ADMIN" and (.token | length > 0)'
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop full stack
+        if: always()
+        run: docker compose down -v
