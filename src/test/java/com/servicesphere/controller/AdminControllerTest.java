@@ -138,6 +138,19 @@ class AdminControllerTest {
         verifyNoInteractions(providerService, providerMapper);
     }
 
+    @Test
+    void deniesNonAdminFromChangingProviderVerification() {
+        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(user("PROVIDER")));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateProviderVerification(
+                        7L, new UpdateProviderVerificationRequest("VERIFIED")));
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verify(userRepository).findByEmail("admin@example.com");
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
     private User user(String role) {
         User user = new User();
         user.setRole(role);
