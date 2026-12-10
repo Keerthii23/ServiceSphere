@@ -59,7 +59,11 @@ function App() {
     setProviders(providerData || []);
   }
   async function loadPendingProviders(token) {
-    setPendingProviders(await api('/api/admin/providers/pending', { token }) || []);
+    try {
+      setPendingProviders(await api('/api/admin/providers/pending', { token }) || []);
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   async function loadBookings(token, role = session?.role) {
