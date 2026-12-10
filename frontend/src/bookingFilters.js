@@ -1,4 +1,4 @@
-export function filterBookings(bookings, statusFilter = 'ALL', searchTerm = '') {
+export function filterBookings(bookings, statusFilter = 'ALL', searchTerm = '', dateFilter = 'ALL', now = new Date()) {
   if (!Array.isArray(bookings)) return [];
   const normalizedSearch = String(searchTerm ?? '').trim().toLowerCase();
 
@@ -15,6 +15,11 @@ export function filterBookings(bookings, statusFilter = 'ALL', searchTerm = '') 
     const matchesSearch = !normalizedSearch || searchableFields.some(value =>
       String(value ?? '').toLowerCase().includes(normalizedSearch)
     );
-    return matchesStatus && matchesSearch;
+    const scheduledAt = booking.scheduledAt ? new Date(booking.scheduledAt) : null;
+    const hasValidDate = scheduledAt && !Number.isNaN(scheduledAt.getTime());
+    const matchesDate = dateFilter === 'ALL'
+      || (dateFilter === 'UPCOMING' && hasValidDate && scheduledAt >= now)
+      || (dateFilter === 'PAST' && hasValidDate && scheduledAt < now);
+    return matchesStatus && matchesSearch && matchesDate;
   });
 }

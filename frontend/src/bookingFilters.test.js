@@ -44,6 +44,36 @@ describe('filterBookings', () => {
     expect(filterBookings([{ id: 7, status: 'PENDING' }], 'ALL', 'unknown')).toEqual([]);
   });
 
+  it('filters upcoming bookings using their scheduled date', () => {
+    const now = new Date('2026-12-10T10:00:00');
+    const dated = [
+      { id: 10, status: 'PENDING', scheduledAt: '2026-12-11T10:00:00' },
+      { id: 11, status: 'COMPLETED', scheduledAt: '2026-12-09T10:00:00' },
+      { id: 12, status: 'PENDING', scheduledAt: 'invalid-date' }
+    ];
+    expect(filterBookings(dated, 'ALL', '', 'UPCOMING', now).map(item => item.id)).toEqual([10]);
+  });
+
+  it('filters past bookings and excludes invalid dates', () => {
+    const now = new Date('2026-12-10T10:00:00');
+    const dated = [
+      { id: 10, status: 'PENDING', scheduledAt: '2026-12-11T10:00:00' },
+      { id: 11, status: 'COMPLETED', scheduledAt: '2026-12-09T10:00:00' },
+      { id: 12, status: 'PENDING', scheduledAt: 'invalid-date' }
+    ];
+    expect(filterBookings(dated, 'ALL', '', 'PAST', now).map(item => item.id)).toEqual([11]);
+  });
+
+  it('combines date, status, and text filters', () => {
+    const now = new Date('2026-12-10T10:00:00');
+    const dated = [
+      { id: 20, status: 'PENDING', categoryName: 'Cleaning', scheduledAt: '2026-12-11T10:00:00' },
+      { id: 21, status: 'ACCEPTED', categoryName: 'Cleaning', scheduledAt: '2026-12-11T11:00:00' },
+      { id: 22, status: 'PENDING', categoryName: 'Plumbing', scheduledAt: '2026-12-09T10:00:00' }
+    ];
+    expect(filterBookings(dated, 'PENDING', 'clean', 'UPCOMING', now).map(item => item.id)).toEqual([20]);
+  });
+
   it('does not mutate the original booking list', () => {
     const result = filterBookings(bookings, 'ACCEPTED');
     expect(result).not.toBe(bookings);
