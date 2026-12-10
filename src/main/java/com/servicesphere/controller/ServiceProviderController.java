@@ -187,6 +187,11 @@ public class ServiceProviderController {
             @PathVariable Long id) {
 
         ServiceProvider provider = providerService.getProviderById(id);
+        if (!"VERIFIED".equals(provider.getVerificationStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Service provider not found.");
+        }
 
         ServiceProviderResponse response =
                 providerMapper.toResponse(provider);
