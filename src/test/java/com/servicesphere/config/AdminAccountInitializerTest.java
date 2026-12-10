@@ -26,8 +26,25 @@ class AdminAccountInitializerTest {
     }
 
     @Test
+    void skipsProvisioningWhenCredentialsAreNull() {
+        AdminAccountInitializer initializer = initializer(null, null, null);
+
+        initializer.run(null);
+
+        verifyNoInteractions(userRepository, passwordEncoder);
+    }
+
+    @Test
     void rejectsPartialAdministratorConfiguration() {
         AdminAccountInitializer initializer = initializer("admin@example.com", "");
+
+        assertThrows(IllegalStateException.class, () -> initializer.run(null));
+        verifyNoInteractions(userRepository, passwordEncoder);
+    }
+
+    @Test
+    void rejectsConfigurationWithPasswordButNoEmail() {
+        AdminAccountInitializer initializer = initializer(null, "secure-admin-password", null);
 
         assertThrows(IllegalStateException.class, () -> initializer.run(null));
         verifyNoInteractions(userRepository, passwordEncoder);
@@ -59,6 +76,48 @@ class AdminAccountInitializerTest {
     }
 
     @Test
+    void usesDefaultFullNameWhenConfiguredNameIsNull() {
+        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("secure-admin-password")).thenReturn("encoded-password");
+        AdminAccountInitializer initializer = initializer(
+                "admin@example.com", "secure-admin-password", null);
+
+        initializer.run(null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertEquals("ServiceSphere Admin", captor.getValue().getFullName());
+    }
+
+    @Test
+    void usesDefaultFullNameWhenConfiguredNameIsBlank() {
+        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("secure-admin-password")).thenReturn("encoded-password");
+        AdminAccountInitializer initializer = initializer(
+                "admin@example.com", "secure-admin-password", "   ");
+
+        initializer.run(null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertEquals("ServiceSphere Admin", captor.getValue().getFullName());
+    }
+
+    @Test
+    void trimsConfiguredFullName() {
+        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("secure-admin-password")).thenReturn("encoded-password");
+        AdminAccountInitializer initializer = initializer(
+                "admin@example.com", "secure-admin-password", "  Platform Admin  ");
+
+        initializer.run(null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertEquals("Platform Admin", captor.getValue().getFullName());
+    }
+
+    @Test
     void doesNotOverwriteExistingAdministrator() {
         User existing = new User();
         existing.setRole("ADMIN");
@@ -83,7 +142,11 @@ class AdminAccountInitializerTest {
     }
 
     private AdminAccountInitializer initializer(String email, String password) {
+        return initializer(email, password, "ServiceSphere Admin");
+    }
+
+    private AdminAccountInitializer initializer(String email, String password, String fullName) {
         return new AdminAccountInitializer(
-                userRepository, passwordEncoder, email, password, "ServiceSphere Admin");
+                userRepository, passwordEncoder, email, password, fullName);
     }
 }
