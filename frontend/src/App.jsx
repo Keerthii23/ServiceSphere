@@ -42,6 +42,8 @@ function App() {
   const [rescheduleAt, setRescheduleAt] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [providerSearch, setProviderSearch] = useState('');
+  const [providerMinRate, setProviderMinRate] = useState('');
+  const [providerMaxRate, setProviderMaxRate] = useState('');
   const [providerSort, setProviderSort] = useState('recommended');
   const [scheduledAt, setScheduledAt] = useState('');
   const [address, setAddress] = useState('');
@@ -59,8 +61,8 @@ function App() {
     [bookings, bookingStatusFilter, bookingSearch, bookingDateFilter]
   );
   const matchingProviders = useMemo(
-    () => filterProviders(providers, categories, categoryId, providerSearch),
-    [providers, categories, categoryId, providerSearch]
+    () => filterProviders(providers, categories, categoryId, providerSearch, { minRate: providerMinRate, maxRate: providerMaxRate }),
+    [providers, categories, categoryId, providerSearch, providerMinRate, providerMaxRate]
   );
   const displayedProviders = useMemo(
     () => sortProviders(matchingProviders, providerRatingSummaries, providerSort),
@@ -423,7 +425,7 @@ function App() {
             {providerProfile && <button type="button" className="outline-btn" onClick={() => setEditingProfile(false)} disabled={busy}>Cancel editing</button>}
           </form>
         </section> : activeTab === 'discover' ? <>
-          <section className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>Find your service</h2></div><div className="provider-filters"><input className="provider-search" type="search" value={providerSearch} onChange={e => setProviderSearch(e.target.value)} placeholder="Search by name, area, or service" aria-label="Search providers by name, service area, or bio" /><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div></section>
+          <section className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>Find your service</h2></div><div className="provider-filters"><input className="provider-search" type="search" value={providerSearch} onChange={e => setProviderSearch(e.target.value)} placeholder="Search by name, area, or service" aria-label="Search providers by name, service area, or bio" /><input type="number" min="0" step="0.01" value={providerMinRate} onChange={e => setProviderMinRate(e.target.value)} placeholder="Min ₹/hour" aria-label="Minimum hourly rate" /><input type="number" min="0" step="0.01" value={providerMaxRate} onChange={e => setProviderMaxRate(e.target.value)} placeholder="Max ₹/hour" aria-label="Maximum hourly rate" /><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div></section>
           <div className="category-strip">{categories.map((c, i) => <button key={c.id} className={String(c.id) === categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => setCategoryId(String(c.id) === categoryId ? '' : String(c.id))}><span>{['⌂','✦','⌁','✳','◈','⌘'][i % 6]}</span>{c.name}</button>)}</div>
           <section className="section-heading provider-heading"><div><span className="eyebrow">LOCAL PROFESSIONALS</span><h2>Available experts</h2></div><div className="provider-sort"><label htmlFor="provider-sort">Sort by</label><select id="provider-sort" value={providerSort} onChange={e => setProviderSort(e.target.value)}><option value="recommended">Recommended</option><option value="rating">Highest rated</option><option value="price-low">Lowest hourly rate</option><option value="price-high">Highest hourly rate</option></select><span className="result-count">{displayedProviders.length} professionals</span></div></section>
           {displayedProviders.length === 0 ? <div className="empty-state"><span>✳</span><h3>No professionals to show yet</h3><p>Try another category or check back as more providers join ServiceSphere.</p></div> :

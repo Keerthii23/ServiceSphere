@@ -1,6 +1,8 @@
-export function filterProviders(providers, categories, categoryId, searchTerm = '') {
+export function filterProviders(providers, categories, categoryId, searchTerm = '', priceRange = {}) {
   const selectedCategory = categories.find(category => String(category.id) === String(categoryId));
   const normalizedSearch = String(searchTerm ?? '').trim().toLowerCase();
+  const minRate = priceRange.minRate === '' || priceRange.minRate == null ? null : Number(priceRange.minRate);
+  const maxRate = priceRange.maxRate === '' || priceRange.maxRate == null ? null : Number(priceRange.maxRate);
 
   return (providers || []).filter(provider => {
     const providerCategories = Array.isArray(provider.categories) ? provider.categories : [];
@@ -9,7 +11,11 @@ export function filterProviders(providers, categories, categoryId, searchTerm = 
     const matchesSearch = !normalizedSearch || searchableFields.some(value =>
       String(value ?? '').toLowerCase().includes(normalizedSearch)
     );
-    return matchesCategory && matchesSearch;
+    const hourlyRate = provider.hourlyRate === '' || provider.hourlyRate == null ? null : Number(provider.hourlyRate);
+    const hasValidRate = hourlyRate !== null && Number.isFinite(hourlyRate);
+    const matchesMinimum = minRate === null || (Number.isFinite(minRate) && hasValidRate && hourlyRate >= minRate);
+    const matchesMaximum = maxRate === null || (Number.isFinite(maxRate) && hasValidRate && hourlyRate <= maxRate);
+    return matchesCategory && matchesSearch && matchesMinimum && matchesMaximum;
   });
 }
 
