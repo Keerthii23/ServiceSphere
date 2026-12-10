@@ -74,7 +74,7 @@ function App() {
     setSession(null);
     setProviderProfile(null); setProfileChecked(false); setEditingProfile(false);
     setProfileCategories([]); setCategories([]); setProviders([]); setProviderRatingSummaries({});
-    setBookings([]); setBookingStatusFilter('ALL'); setBookingSearch(''); setBookingDateFilter('ALL'); setReviewedBookingIds([]); setSelectedReviewBooking(null);
+    setBookings([]); setBookingStatusFilter('ALL'); setBookingSearch(''); setReviewedBookingIds([]); setSelectedReviewBooking(null);
     setReviewProvider(null); setProviderReviews([]); setPendingProviders([]);
     setSelectedProvider(null); setCategoryId(''); setScheduledAt(''); setAddress(''); setDescription('');
     setNotice('You have signed out.'); setError('');
