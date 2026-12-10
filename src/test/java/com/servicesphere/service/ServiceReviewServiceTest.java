@@ -83,6 +83,32 @@ class ServiceReviewServiceTest {
     }
 
     @Test
+    void createsReviewWithoutOptionalComment() {
+        when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
+        when(reviewRepository.existsByBookingId(7L)).thenReturn(false);
+        when(reviewRepository.save(any(ServiceReview.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ReviewResponse response = reviewService.createReview(
+                "customer@example.com", 7L, new CreateReviewRequest(4, null));
+
+        assertEquals(4, response.rating());
+        assertNull(response.comment());
+    }
+
+    @Test
+    void returnsNotFoundWhenReviewingUserDoesNotExist() {
+        when(userRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> reviewService.createReview(
+                        "missing@example.com", 7L, new CreateReviewRequest(5, "Good")));
+
+        assertEquals(404, error.getStatusCode().value());
+        verifyNoInteractions(bookingRepository, reviewRepository);
+    }
+
+    @Test
     void deniesProviderFromSubmittingCustomerReview() {
         User providerAccount = mock(User.class);
         when(providerAccount.getRole()).thenReturn("PROVIDER");
