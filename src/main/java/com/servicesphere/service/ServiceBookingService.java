@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.servicesphere.dto.BookingResponse;
 import com.servicesphere.dto.CreateBookingRequest;
+import com.servicesphere.dto.RescheduleBookingRequest;
 import com.servicesphere.entity.BookingStatus;
 import com.servicesphere.entity.ServiceBooking;
 import com.servicesphere.entity.ServiceCategory;
@@ -118,6 +119,23 @@ public class ServiceBookingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This booking can no longer be cancelled.");
         }
         booking.setStatus(BookingStatus.CANCELLED);
+        return BookingResponse.from(bookingRepository.save(booking));
+    }
+
+    @Transactional
+    public BookingResponse rescheduleCustomerBooking(String email, Long bookingId, RescheduleBookingRequest request) {
+        User customer = findUser(email);
+        requireRole(customer, "CUSTOMER");
+        if (request.getScheduledAt() == null || !request.getScheduledAt().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New booking time must be in the future.");
+        }
+        ServiceBooking booking = bookingRepository.findByIdAndCustomerId(bookingId, customer.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found."));
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only pending bookings can be rescheduled. Contact the provider for accepted bookings.");
+        }
+        booking.setScheduledAt(request.getScheduledAt());
         return BookingResponse.from(bookingRepository.save(booking));
     }
 
