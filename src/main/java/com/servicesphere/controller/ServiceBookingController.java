@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.servicesphere.dto.BookingResponse;
 import com.servicesphere.dto.CreateBookingRequest;
+import com.servicesphere.dto.RescheduleBookingRequest;
 import com.servicesphere.dto.UpdateBookingStatusRequest;
 import com.servicesphere.service.ServiceBookingService;
 
@@ -49,6 +50,12 @@ public class ServiceBookingController {
     public ResponseEntity<BookingResponse> updateStatus(@PathVariable Long id,
             @Valid @RequestBody UpdateBookingStatusRequest request) {
         return ResponseEntity.ok(bookingService.updateProviderStatus(currentEmail(), id, request.getStatus()));
+    }
+
+    @PatchMapping("/{id}/schedule")
+    public ResponseEntity<BookingResponse> rescheduleBooking(@PathVariable Long id,
+            @Valid @RequestBody RescheduleBookingRequest request) {
+        return ResponseEntity.ok(bookingService.rescheduleCustomerBooking(currentEmail(), id, request));
     }
 
     @PostMapping("/{id}/cancel")
