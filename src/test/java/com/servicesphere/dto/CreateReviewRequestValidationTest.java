@@ -26,6 +26,17 @@ class CreateReviewRequestValidationTest {
     }
 
     @Test
+    void supportsDefaultConstructorAndBeanSetters() {
+        CreateReviewRequest request = new CreateReviewRequest();
+        request.setRating(5);
+        request.setComment("Excellent service");
+
+        assertEquals(5, request.getRating());
+        assertEquals("Excellent service", request.getComment());
+        assertTrue(validator.validate(request).isEmpty());
+    }
+
+    @Test
     void acceptsRatingsBetweenOneAndFive() {
         for (int rating = 1; rating <= 5; rating++) {
             assertTrue(validator.validate(new CreateReviewRequest(rating, "Good service")).isEmpty());
