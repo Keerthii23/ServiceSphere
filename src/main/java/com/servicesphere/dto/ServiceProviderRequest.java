@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class ServiceProviderRequest {
@@ -32,7 +33,7 @@ public class ServiceProviderRequest {
     private BigDecimal hourlyRate;
 
     @NotEmpty(message = "At least one service category must be selected")
-    private Set<Long> categoryIds;
+    private Set<@NotNull(message = "Category IDs cannot contain null values") Long> categoryIds;
 
     public ServiceProviderRequest() {
     }
