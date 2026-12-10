@@ -2,6 +2,8 @@ package com.servicesphere.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -18,33 +20,31 @@ class BookingResponseTest {
 
     @Test
     void mapsBookingAndRelatedEntityDetailsToResponse() {
-        User customer = new User();
-        customer.setId(11L);
-        customer.setFullName("Customer One");
+        User customer = mock(User.class);
+        when(customer.getId()).thenReturn(11L);
+        when(customer.getFullName()).thenReturn("Customer One");
 
-        User providerUser = new User();
-        providerUser.setId(22L);
-        providerUser.setFullName("Provider One");
+        User providerUser = mock(User.class);
+        when(providerUser.getFullName()).thenReturn("Provider One");
 
-        ServiceProvider provider = new ServiceProvider();
-        provider.setId(33L);
-        provider.setUser(providerUser);
+        ServiceProvider provider = mock(ServiceProvider.class);
+        when(provider.getId()).thenReturn(33L);
+        when(provider.getUser()).thenReturn(providerUser);
 
         ServiceCategory category = new ServiceCategory("Cleaning", "Home cleaning", null);
         category.setId(44L);
 
         LocalDateTime scheduledAt = LocalDateTime.now().plusDays(2);
-        LocalDateTime createdAt = LocalDateTime.now();
-        ServiceBooking booking = new ServiceBooking();
-        booking.setId(55L);
-        booking.setCustomer(customer);
-        booking.setProvider(provider);
-        booking.setCategory(category);
-        booking.setScheduledAt(scheduledAt);
-        booking.setServiceAddress("12 Main Road");
-        booking.setDescription("Deep cleaning");
-        booking.setQuotedHourlyRate(new BigDecimal("450.00"));
-        booking.setStatus(BookingStatus.ACCEPTED);
+        ServiceBooking booking = mock(ServiceBooking.class);
+        when(booking.getId()).thenReturn(55L);
+        when(booking.getCustomer()).thenReturn(customer);
+        when(booking.getProvider()).thenReturn(provider);
+        when(booking.getCategory()).thenReturn(category);
+        when(booking.getScheduledAt()).thenReturn(scheduledAt);
+        when(booking.getServiceAddress()).thenReturn("12 Main Road");
+        when(booking.getDescription()).thenReturn("Deep cleaning");
+        when(booking.getQuotedHourlyRate()).thenReturn(new BigDecimal("450.00"));
+        when(booking.getStatus()).thenReturn(BookingStatus.ACCEPTED);
 
         BookingResponse response = BookingResponse.from(booking);
 
