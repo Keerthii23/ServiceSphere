@@ -58,6 +58,17 @@ class ServiceReviewControllerTest {
     }
 
     @Test
+    void returnsProviderRatingSummaries() {
+        List<com.servicesphere.dto.ProviderRatingSummary> expected = List.of(
+                new com.servicesphere.dto.ProviderRatingSummary(33L, 4.5, 2L));
+        when(reviewService.getProviderRatingSummaries()).thenReturn(expected);
+
+        var result = controller.getProviderRatingSummaries();
+
+        assertEquals(expected, result.getBody());
+    }
+
+    @Test
     void returnsProviderReviews() {
         List<ReviewResponse> expected = List.of(
                 new ReviewResponse(1L, 7L, 33L, "Customer", 5, "Excellent", null));

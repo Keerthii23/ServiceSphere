@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.servicesphere.dto.CreateReviewRequest;
 import com.servicesphere.dto.ReviewResponse;
+import com.servicesphere.dto.ProviderRatingSummary;
 import com.servicesphere.service.ServiceReviewService;
 
 import jakarta.validation.Valid;
@@ -44,6 +45,11 @@ public class ServiceReviewController {
     @GetMapping("/providers/{providerId}/reviews")
     public ResponseEntity<List<ReviewResponse>> getProviderReviews(@PathVariable Long providerId) {
         return ResponseEntity.ok(reviewService.getProviderReviews(providerId));
+    }
+
+    @GetMapping("/reviews/provider-summaries")
+    public ResponseEntity<List<ProviderRatingSummary>> getProviderRatingSummaries() {
+        return ResponseEntity.ok(reviewService.getProviderRatingSummaries());
     }
 
     private String currentEmail() {

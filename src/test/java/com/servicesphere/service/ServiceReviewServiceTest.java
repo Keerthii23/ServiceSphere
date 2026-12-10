@@ -160,6 +160,15 @@ class ServiceReviewServiceTest {
     }
 
     @Test
+    void returnsProviderRatingSummaries() {
+        List<com.servicesphere.dto.ProviderRatingSummary> expected = List.of(
+                new com.servicesphere.dto.ProviderRatingSummary(33L, 4.5, 2L));
+        when(reviewRepository.findProviderRatingSummaries()).thenReturn(expected);
+
+        assertEquals(expected, reviewService.getProviderRatingSummaries());
+    }
+
+    @Test
     void returnsNotFoundForUnknownProviderReviews() {
         when(providerRepository.existsById(404L)).thenReturn(false);
 
