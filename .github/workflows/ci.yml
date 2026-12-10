@@ -52,3 +52,17 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
+
+  docker:
+    name: Validate Docker Compose and build images
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci-test-root-password
+      SERVICESPHERE_JWT_SECRET: ci-test-jwt-secret-with-at-least-thirty-two-bytes
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build backend and frontend images
+        run: docker compose build

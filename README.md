@@ -62,6 +62,33 @@ npm run dev
 
 Open the local URL printed by Vite (usually `http://localhost:5173`). Vite proxies `/api` requests to `http://localhost:8080`. To use a separately hosted backend, set `VITE_API_BASE_URL` in `frontend/.env.local`.
 
+## Run the full stack with Docker Compose
+
+Requirements: Docker Desktop (or Docker Engine with the Compose plugin).
+
+1. Copy the example environment file and edit it:
+
+   ```powershell
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+   Set a strong `DB_PASSWORD` and generate a random `SERVICESPHERE_JWT_SECRET` with at least 32 bytes. Optionally set both admin credentials to provision an administrator account.
+
+2. Build and start MySQL, the backend, and the frontend:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Open:
+   - Frontend: `http://localhost:5173`
+   - Backend health: `http://localhost:8080/api/health`
+
+   The frontend container serves the Vite production build through Nginx and proxies `/api` requests to the backend container. MySQL data is stored in the named `servicesphere_mysql_data` volume.
+
+Stop the stack with `docker compose down`. To also delete the local database volume and all stored data, run `docker compose down -v`.
+
 ## Main workflows
 
 - **Customers:** register, sign in, browse categories and available professionals, create bookings, view booking history, and cancel eligible bookings.
