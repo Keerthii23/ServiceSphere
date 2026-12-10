@@ -74,6 +74,7 @@ class ServiceProviderControllerTest {
         ServiceProvider provider = mock(ServiceProvider.class);
         ServiceProviderResponse expected = response();
         when(providerService.getProviderById(7L)).thenReturn(provider);
+        when(provider.getVerificationStatus()).thenReturn("VERIFIED");
         when(providerMapper.toResponse(provider)).thenReturn(expected);
 
         var result = controller.getProviderById(7L);
@@ -310,6 +311,32 @@ class ServiceProviderControllerTest {
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
         verifyNoInteractions(providerService, providerMapper);
+    }
+
+    @Test
+    void hidesUnverifiedProviderDetailsFromAuthenticatedCallers() {
+        ServiceProvider provider = mock(ServiceProvider.class);
+        when(providerService.getProviderById(9L)).thenReturn(provider);
+        when(provider.getVerificationStatus()).thenReturn("PENDING");
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.getProviderById(9L));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(providerMapper);
+    }
+
+    @Test
+    void hidesRejectedProviderDetailsFromAuthenticatedCallers() {
+        ServiceProvider provider = mock(ServiceProvider.class);
+        when(providerService.getProviderById(10L)).thenReturn(provider);
+        when(provider.getVerificationStatus()).thenReturn("REJECTED");
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.getProviderById(10L));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verifyNoInteractions(providerMapper);
     }
 
     private User providerUser() {
