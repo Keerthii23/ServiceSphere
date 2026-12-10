@@ -7,6 +7,7 @@ import { buildProviderProfilePayload, providerRegistrationPath } from './provide
 import { getProviderProfileStatus } from './providerProfileStatus';
 import { filterProviders, sortProviders } from './providerDiscovery';
 import { filterBookings } from './bookingFilters';
+import { getBookingDateTimeMinimum } from './bookingDates';
 import { buildBookingsCsv } from './bookingExport';
 import { filterReviews } from './reviewFilters';
 
@@ -461,7 +462,7 @@ function App() {
         </>)}
       </main>
       <footer className="footer"><span>© {new Date().getFullYear()} ServiceSphere</span><span>Good help, right at home.</span></footer>
-      {selectedProvider && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedProvider(null); }}><section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title"><button className="modal-close" onClick={() => setSelectedProvider(null)} aria-label="Close">×</button><span className="eyebrow">NEW SERVICE REQUEST</span><h2 id="booking-title">Book {selectedProvider.fullName}</h2><p className="muted">Choose a suitable time and share where the work is needed.</p><form className="form-stack" onSubmit={createBooking}><label>Service category<select required value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => (selectedProvider.categories || []).includes(c.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Preferred date and time<input required type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0,16)} value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} /></label><label>Service address<input required maxLength="500" value={address} onChange={e => setAddress(e.target.value)} placeholder="Where should the professional visit?" /></label><label>Describe the work<textarea maxLength="2000" rows="3" value={description} onChange={e => setDescription(e.target.value)} placeholder="Add details that will help the professional prepare." /></label><button className="primary-btn" disabled={busy || !categoryId}>{busy ? 'Sending request…' : 'Send booking request ↗'}</button></form></section></div>}
+      {selectedProvider && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedProvider(null); }}><section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title"><button className="modal-close" onClick={() => setSelectedProvider(null)} aria-label="Close">×</button><span className="eyebrow">NEW SERVICE REQUEST</span><h2 id="booking-title">Book {selectedProvider.fullName}</h2><p className="muted">Choose a suitable time and share where the work is needed.</p><form className="form-stack" onSubmit={createBooking}><label>Service category<select required value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => (selectedProvider.categories || []).includes(c.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Preferred date and time<input required type="datetime-local" min={getBookingDateTimeMinimum()} value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} /></label><label>Service address<input required maxLength="500" value={address} onChange={e => setAddress(e.target.value)} placeholder="Where should the professional visit?" /></label><label>Describe the work<textarea maxLength="2000" rows="3" value={description} onChange={e => setDescription(e.target.value)} placeholder="Add details that will help the professional prepare." /></label><button className="primary-btn" disabled={busy || !categoryId}>{busy ? 'Sending request…' : 'Send booking request ↗'}</button></form></section></div>}
 
       {selectedRescheduleBooking && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedRescheduleBooking(null); }}>
         <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="reschedule-title">
@@ -470,7 +471,7 @@ function App() {
           <h2 id="reschedule-title">Reschedule booking #{selectedRescheduleBooking.id}</h2>
           <p className="muted">Pending requests can be moved to a new future date and time. Once a provider accepts, contact them to arrange a change.</p>
           <form className="form-stack" onSubmit={rescheduleBooking}>
-            <label>New date and time<input required type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0,16)} value={rescheduleAt} onChange={e => setRescheduleAt(e.target.value)} /></label>
+            <label>New date and time<input required type="datetime-local" min={getBookingDateTimeMinimum()} value={rescheduleAt} onChange={e => setRescheduleAt(e.target.value)} /></label>
             <button className="primary-btn" disabled={busy || !rescheduleAt}>{busy ? 'Updating…' : 'Save new appointment ↗'}</button>
           </form>
         </section>
