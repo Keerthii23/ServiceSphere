@@ -12,3 +12,42 @@ export function filterProviders(providers, categories, categoryId, searchTerm = 
     return matchesCategory && matchesSearch;
   });
 }
+
+
+export function sortProviders(providers, ratingSummaries = {}, sortBy = 'recommended') {
+  const indexed = (providers || []).map((provider, index) => ({ provider, index }));
+  const numericValue = value => value === null || value === undefined || value === ''
+    ? null
+    : Number.isFinite(Number(value)) ? Number(value) : null;
+
+  indexed.sort((left, right) => {
+    const a = left.provider;
+    const b = right.provider;
+
+    if (sortBy === 'rating') {
+      const ratingA = numericValue(ratingSummaries[a.id]?.averageRating);
+      const ratingB = numericValue(ratingSummaries[b.id]?.averageRating);
+      if (ratingA === null && ratingB !== null) return 1;
+      if (ratingB === null && ratingA !== null) return -1;
+      if (ratingA !== null && ratingB !== null && ratingA !== ratingB) return ratingB - ratingA;
+
+      const countA = numericValue(ratingSummaries[a.id]?.reviewCount) ?? 0;
+      const countB = numericValue(ratingSummaries[b.id]?.reviewCount) ?? 0;
+      if (countA !== countB) return countB - countA;
+    }
+
+    if (sortBy === 'price-low' || sortBy === 'price-high') {
+      const priceA = numericValue(a.hourlyRate);
+      const priceB = numericValue(b.hourlyRate);
+      if (priceA === null && priceB !== null) return 1;
+      if (priceB === null && priceA !== null) return -1;
+      if (priceA !== null && priceB !== null && priceA !== priceB) {
+        return sortBy === 'price-low' ? priceA - priceB : priceB - priceA;
+      }
+    }
+
+    return left.index - right.index;
+  });
+
+  return indexed.map(entry => entry.provider);
+}
