@@ -2,6 +2,12 @@ package com.servicesphere.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -45,6 +51,20 @@ public class ServiceReviewController {
     @GetMapping("/providers/{providerId}/reviews")
     public ResponseEntity<List<ReviewResponse>> getProviderReviews(@PathVariable Long providerId) {
         return ResponseEntity.ok(reviewService.getProviderReviews(providerId));
+    }
+
+    @GetMapping("/providers/{providerId}/reviews/page")
+    public ResponseEntity<Page<ReviewResponse>> getProviderReviewsPage(
+            @PathVariable Long providerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        if (page < 0 || size < 1 || size > 50) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Page must be zero or greater and size must be between 1 and 50.");
+        }
+        Pageable pageable = PageRequest.of(
+                page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return ResponseEntity.ok(reviewService.getProviderReviews(providerId, pageable));
     }
 
     @GetMapping("/reviews/provider-summaries")

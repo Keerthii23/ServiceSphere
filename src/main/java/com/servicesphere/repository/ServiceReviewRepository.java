@@ -2,6 +2,8 @@ package com.servicesphere.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,6 +16,8 @@ public interface ServiceReviewRepository extends JpaRepository<ServiceReview, Lo
     boolean existsByBookingId(Long bookingId);
 
     List<ServiceReview> findByProviderIdOrderByCreatedAtDesc(Long providerId);
+
+    Page<ServiceReview> findByProviderId(Long providerId, Pageable pageable);
 
     @Query("""
             select new com.servicesphere.dto.ProviderRatingSummary(
