@@ -217,6 +217,50 @@ class ServiceProviderServiceTest {
     }
 
     @Test
+    void updateProfileRejectsMissingExperience() {
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(new ServiceProvider()));
+        request.setExperienceYears(null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(8L, request));
+        verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void updateProfileRejectsNegativeExperience() {
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(new ServiceProvider()));
+        request.setExperienceYears(-1);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(8L, request));
+        verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void updateProfileRejectsNullCategorySelection() {
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(new ServiceProvider()));
+        request.setCategoryIds(null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(8L, request));
+        verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void updateProfileRejectsEmptyCategorySelection() {
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(new ServiceProvider()));
+        request.setCategoryIds(Set.of());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(8L, request));
+        verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
     void updateProfileRejectsMissingProvider() {
         when(providerRepository.findByUserId(404L)).thenReturn(Optional.empty());
 
