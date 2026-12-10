@@ -61,7 +61,7 @@ function App() {
   async function loadMarketplace(token) {
     const [categoryData, providerData, ratingData] = await Promise.all([
       api('/api/categories', { token }),
-      api('/api/providers', { token }),
+      api('/api/providers/available', { token }),
       api('/api/reviews/provider-summaries', { token })
     ]);
     setCategories(categoryData || []);
