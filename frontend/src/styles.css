@@ -58,3 +58,8 @@
 .provider-search{width:230px;border:1px solid #dfe5dd;border-radius:8px;background:#fff;padding:10px 13px;outline:none;color:#20362c;font-size:13px}
 .provider-search:focus{border-color:#648d76;box-shadow:0 0 0 3px #dce9df}
 @media(max-width:620px){.provider-filters{flex:1;flex-direction:column;align-items:stretch}.provider-search{width:100%}.provider-filters select{width:100%}}
+
+.provider-sort{display:flex;align-items:center;gap:9px}
+.provider-sort label{font-size:10px;color:#89948d}
+.provider-sort select{min-width:150px}
+@media(max-width:620px){.provider-sort{flex-wrap:wrap;justify-content:flex-end}.provider-sort select{min-width:130px}}
