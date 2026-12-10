@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { buildProviderProfilePayload, providerRegistrationPath } from './providerOnboarding';
 import { getProviderProfileStatus } from './providerProfileStatus';
-import { filterProviders } from './providerDiscovery';
+import { filterProviders, sortProviders } from './providerDiscovery';
 
 const readSession = () => {
   try { return JSON.parse(localStorage.getItem('servicesphere.session') || 'null'); }
@@ -36,6 +36,7 @@ function App() {
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [categoryId, setCategoryId] = useState('');
   const [providerSearch, setProviderSearch] = useState('');
+  const [providerSort, setProviderSort] = useState('recommended');
   const [scheduledAt, setScheduledAt] = useState('');
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
@@ -47,9 +48,13 @@ function App() {
   const isProvider = session?.role === 'PROVIDER';
   const isAdmin = session?.role === 'ADMIN';
   const providerProfileStatus = getProviderProfileStatus(providerProfile);
-  const filteredProviders = useMemo(
+  const matchingProviders = useMemo(
     () => filterProviders(providers, categories, categoryId, providerSearch),
     [providers, categories, categoryId, providerSearch]
+  );
+  const displayedProviders = useMemo(
+    () => sortProviders(matchingProviders, providerRatingSummaries, providerSort),
+    [matchingProviders, providerRatingSummaries, providerSort]
   );
 
   function saveSession(next) {
@@ -391,9 +396,9 @@ function App() {
         </section> : activeTab === 'discover' ? <>
           <section className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>Find your service</h2></div><div className="provider-filters"><input className="provider-search" type="search" value={providerSearch} onChange={e => setProviderSearch(e.target.value)} placeholder="Search by name, area, or service" aria-label="Search providers by name, service area, or bio" /><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div></section>
           <div className="category-strip">{categories.map((c, i) => <button key={c.id} className={String(c.id) === categoryId ? 'category-chip selected' : 'category-chip'} onClick={() => setCategoryId(String(c.id) === categoryId ? '' : String(c.id))}><span>{['⌂','✦','⌁','✳','◈','⌘'][i % 6]}</span>{c.name}</button>)}</div>
-          <section className="section-heading provider-heading"><div><span className="eyebrow">LOCAL PROFESSIONALS</span><h2>Available experts</h2></div><span className="result-count">{filteredProviders.length} professionals</span></section>
-          {filteredProviders.length === 0 ? <div className="empty-state"><span>✳</span><h3>No professionals to show yet</h3><p>Try another category or check back as more providers join ServiceSphere.</p></div> :
-            <div className="provider-grid">{filteredProviders.map(p => <article className="provider-card" key={p.id}><div className="provider-top"><span className="provider-avatar">{(p.fullName || 'P').slice(0,1)}</span><span className={p.available ? 'availability' : 'availability unavailable'}>{p.available ? 'Available' : 'Not available'}</span></div><h3>{p.fullName}</h3><p className="provider-area">{p.serviceArea || 'Service area not listed'}</p><p className="provider-bio">{p.bio || 'A local professional ready to help with your home service needs.'}</p><div className="provider-meta"><span>{p.experienceYears ?? 0} yrs experience · {providerRatingSummaries[p.id] ? `★ ${Number(providerRatingSummaries[p.id].averageRating).toFixed(1)} (${providerRatingSummaries[p.id].reviewCount})` : 'New provider'}</span><strong>₹{p.hourlyRate ?? '—'}<small> / hour</small></strong></div><div className="tag-row">{(p.categories || []).map(c => <span key={c}>{c}</span>)}</div><button className="outline-btn" disabled={!p.available || isProvider} onClick={() => { setSelectedProvider(p); if (!categoryId && p.categories?.length) { const match = categories.find(c => c.name === p.categories[0]); if (match) setCategoryId(String(match.id)); } }}>Request a service <span>↗</span></button><button className="review-link-btn" onClick={() => showProviderReviews(p)}>Read reviews</button></article>)}</div>}
+          <section className="section-heading provider-heading"><div><span className="eyebrow">LOCAL PROFESSIONALS</span><h2>Available experts</h2></div><div className="provider-sort"><label htmlFor="provider-sort">Sort by</label><select id="provider-sort" value={providerSort} onChange={e => setProviderSort(e.target.value)}><option value="recommended">Recommended</option><option value="rating">Highest rated</option><option value="price-low">Lowest hourly rate</option><option value="price-high">Highest hourly rate</option></select><span className="result-count">{displayedProviders.length} professionals</span></div></section>
+          {displayedProviders.length === 0 ? <div className="empty-state"><span>✳</span><h3>No professionals to show yet</h3><p>Try another category or check back as more providers join ServiceSphere.</p></div> :
+            <div className="provider-grid">{displayedProviders.map(p => <article className="provider-card" key={p.id}><div className="provider-top"><span className="provider-avatar">{(p.fullName || 'P').slice(0,1)}</span><span className={p.available ? 'availability' : 'availability unavailable'}>{p.available ? 'Available' : 'Not available'}</span></div><h3>{p.fullName}</h3><p className="provider-area">{p.serviceArea || 'Service area not listed'}</p><p className="provider-bio">{p.bio || 'A local professional ready to help with your home service needs.'}</p><div className="provider-meta"><span>{p.experienceYears ?? 0} yrs experience · {providerRatingSummaries[p.id] ? `★ ${Number(providerRatingSummaries[p.id].averageRating).toFixed(1)} (${providerRatingSummaries[p.id].reviewCount})` : 'New provider'}</span><strong>₹{p.hourlyRate ?? '—'}<small> / hour</small></strong></div><div className="tag-row">{(p.categories || []).map(c => <span key={c}>{c}</span>)}</div><button className="outline-btn" disabled={!p.available || isProvider} onClick={() => { setSelectedProvider(p); if (!categoryId && p.categories?.length) { const match = categories.find(c => c.name === p.categories[0]); if (match) setCategoryId(String(match.id)); } }}>Request a service <span>↗</span></button><button className="review-link-btn" onClick={() => showProviderReviews(p)}>Read reviews</button></article>)}</div>}
         </> : <>
           <section className="section-heading"><div><span className="eyebrow">YOUR ACTIVITY</span><h2>{isProvider ? 'Requests for your services' : 'Booking history'}</h2></div><span className="result-count">{bookings.length} bookings</span></section>
           {bookings.length === 0 ? <div className="empty-state"><span>⌂</span><h3>No bookings yet</h3><p>{isProvider ? 'New customer requests will appear here.' : 'Your service requests will appear here once you book a professional.'}</p><button className="primary-btn compact" onClick={() => setActiveTab('discover')}>Explore services ↗</button></div> :
