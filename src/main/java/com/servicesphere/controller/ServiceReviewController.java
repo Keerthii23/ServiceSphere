@@ -1,0 +1,52 @@
+package com.servicesphere.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.servicesphere.dto.CreateReviewRequest;
+import com.servicesphere.dto.ReviewResponse;
+import com.servicesphere.service.ServiceReviewService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api")
+public class ServiceReviewController {
+
+    private final ServiceReviewService reviewService;
+
+    public ServiceReviewController(ServiceReviewService reviewService) {
+        this.reviewService = reviewService;
+    }
+
+    @PostMapping("/bookings/{bookingId}/review")
+    public ResponseEntity<ReviewResponse> createReview(
+            @PathVariable Long bookingId,
+            @Valid @RequestBody CreateReviewRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(reviewService.createReview(currentEmail(), bookingId, request));
+    }
+
+    @GetMapping("/bookings/reviewed")
+    public ResponseEntity<List<Long>> getReviewedBookingIds() {
+        return ResponseEntity.ok(reviewService.getReviewedBookingIds(currentEmail()));
+    }
+
+    @GetMapping("/providers/{providerId}/reviews")
+    public ResponseEntity<List<ReviewResponse>> getProviderReviews(@PathVariable Long providerId) {
+        return ResponseEntity.ok(reviewService.getProviderReviews(providerId));
+    }
+
+    private String currentEmail() {
+        return SecurityContextHolder.getContext().getAuthentication().getName();
+    }
+}
