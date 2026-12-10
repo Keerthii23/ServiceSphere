@@ -12,18 +12,20 @@ import com.servicesphere.repository.ServiceCategoryRepository;
 @Component
 public class ServiceCategoryInitializer implements ApplicationRunner {
 
-    private final ServiceCategoryRepository categoryRepository;
+    private record DefaultCategory(String name, String description) {}
 
-    private static final List<ServiceCategory> DEFAULT_CATEGORIES = List.of(
-            new ServiceCategory("Home Cleaning", "Regular and deep home cleaning services.", null),
-            new ServiceCategory("Plumbing", "Pipe repairs, leak fixes, and plumbing installation.", null),
-            new ServiceCategory("Electrical", "Electrical repairs, fittings, and maintenance.", null),
-            new ServiceCategory("Painting", "Interior and exterior painting services.", null),
-            new ServiceCategory("Carpentry", "Furniture repairs, fittings, and woodwork.", null),
-            new ServiceCategory("Appliance Repair", "Repair and maintenance for household appliances.", null),
-            new ServiceCategory("Pest Control", "Home pest inspection and treatment services.", null),
-            new ServiceCategory("Gardening", "Garden maintenance and outdoor care.", null)
+    private static final List<DefaultCategory> DEFAULT_CATEGORIES = List.of(
+            new DefaultCategory("Home Cleaning", "Regular and deep home cleaning services."),
+            new DefaultCategory("Plumbing", "Pipe repairs, leak fixes, and plumbing installation."),
+            new DefaultCategory("Electrical", "Electrical repairs, fittings, and maintenance."),
+            new DefaultCategory("Painting", "Interior and exterior painting services."),
+            new DefaultCategory("Carpentry", "Furniture repairs, fittings, and woodwork."),
+            new DefaultCategory("Appliance Repair", "Repair and maintenance for household appliances."),
+            new DefaultCategory("Pest Control", "Home pest inspection and treatment services."),
+            new DefaultCategory("Gardening", "Garden maintenance and outdoor care.")
     );
+
+    private final ServiceCategoryRepository categoryRepository;
 
     public ServiceCategoryInitializer(ServiceCategoryRepository categoryRepository) {
         this.categoryRepository = categoryRepository;
@@ -31,9 +33,10 @@ public class ServiceCategoryInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        for (ServiceCategory category : DEFAULT_CATEGORIES) {
-            if (!categoryRepository.existsByNameIgnoreCase(category.getName())) {
-                categoryRepository.save(category);
+        for (DefaultCategory seed : DEFAULT_CATEGORIES) {
+            if (!categoryRepository.existsByNameIgnoreCase(seed.name())) {
+                categoryRepository.save(new ServiceCategory(
+                        seed.name(), seed.description(), null));
             }
         }
     }
