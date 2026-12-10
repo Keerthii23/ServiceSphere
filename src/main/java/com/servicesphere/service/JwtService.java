@@ -51,7 +51,7 @@ public class JwtService {
 
         Claims claims = extractClaims(token);
 
-        return claims.getSubject().equals(email)
+        return java.util.Objects.equals(claims.getSubject(), email)
                 && claims.getExpiration().after(new Date());
     }
 

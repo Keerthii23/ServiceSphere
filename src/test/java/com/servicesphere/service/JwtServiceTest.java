@@ -39,6 +39,20 @@ class JwtServiceTest {
         assertFalse(jwtService.isTokenValid(token, "another@example.com"));
     }
 
+
+    @Test
+    void tokenWithoutSubjectIsRejectedInsteadOfThrowingNullPointerException() {
+        java.util.Date now = new java.util.Date();
+        String token = io.jsonwebtoken.Jwts.builder()
+                .issuedAt(now)
+                .expiration(new java.util.Date(now.getTime() + 60_000L))
+                .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(
+                        SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .compact();
+
+        assertFalse(jwtService.isTokenValid(token, "customer@example.com"));
+    }
+
     @Test
     void malformedTokenIsRejected() {
         assertThrows(JwtException.class, () -> jwtService.extractEmail("not-a-jwt"));
