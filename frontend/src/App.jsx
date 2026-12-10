@@ -37,6 +37,8 @@ function App() {
   const [providerReviews, setProviderReviews] = useState([]);
   const [pendingProviders, setPendingProviders] = useState([]);
   const [selectedProvider, setSelectedProvider] = useState(null);
+  const [selectedRescheduleBooking, setSelectedRescheduleBooking] = useState(null);
+  const [rescheduleAt, setRescheduleAt] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [providerSearch, setProviderSearch] = useState('');
   const [providerSort, setProviderSort] = useState('recommended');
@@ -75,7 +77,7 @@ function App() {
     setProfileCategories([]); setCategories([]); setProviders([]); setProviderRatingSummaries({});
     setBookings([]); setBookingStatusFilter('ALL'); setBookingSearch(''); setReviewedBookingIds([]); setSelectedReviewBooking(null);
     setReviewProvider(null); setProviderReviews([]); setPendingProviders([]);
-    setSelectedProvider(null); setCategoryId(''); setScheduledAt(''); setAddress(''); setDescription('');
+    setSelectedProvider(null); setSelectedRescheduleBooking(null); setRescheduleAt(''); setCategoryId(''); setScheduledAt(''); setAddress(''); setDescription('');
     setNotice('You have signed out.'); setError('');
   }
 
@@ -300,6 +302,25 @@ function App() {
     finally { setBusy(false); }
   }
 
+  async function rescheduleBooking(event) {
+    event.preventDefault();
+    if (!selectedRescheduleBooking || !rescheduleAt) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api(`/api/bookings/${selectedRescheduleBooking.id}/schedule`, {
+        token: session.token,
+        method: 'PATCH',
+        body: JSON.stringify({ scheduledAt: rescheduleAt })
+      });
+      const bookingId = selectedRescheduleBooking.id;
+      setSelectedRescheduleBooking(null);
+      setRescheduleAt('');
+      await loadBookings(session.token);
+      setNotice(`Booking #${bookingId} rescheduled successfully.`);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
   if (!session?.token) return (
     <main className="auth-shell">
       <section className="auth-story">
@@ -409,12 +430,24 @@ function App() {
         </> : <>
           <section className="section-heading"><div><span className="eyebrow">YOUR ACTIVITY</span><h2>{isProvider ? 'Requests for your services' : 'Booking history'}</h2></div><div className="booking-filters"><input className="booking-search" type="search" value={bookingSearch} onChange={e => setBookingSearch(e.target.value)} placeholder="Search bookings" aria-label="Search bookings by provider, customer, category, address, or ID" /><label htmlFor="booking-status-filter">Status</label><select id="booking-status-filter" value={bookingStatusFilter} onChange={e => setBookingStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="PENDING">Pending</option><option value="ACCEPTED">Accepted</option><option value="REJECTED">Rejected</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option></select><span className="result-count">{visibleBookings.length} of {bookings.length}</span></div></section>
           {bookings.length === 0 ? <div className="empty-state"><span>⌂</span><h3>No bookings yet</h3><p>{isProvider ? 'New customer requests will appear here.' : 'Your service requests will appear here once you book a professional.'}</p><button className="primary-btn compact" onClick={() => setActiveTab('discover')}>Explore services ↗</button></div> : visibleBookings.length === 0 ? <div className="empty-state"><h3>No matching bookings</h3><p>There are no bookings with the selected status.</p><button className="outline-btn compact" onClick={() => setBookingStatusFilter('ALL')}>Show all bookings</button></div> :
-            <div className="booking-list">{visibleBookings.map(b => <article className="booking-card" key={b.id}><div className="booking-icon">⌂</div><div className="booking-main"><span className="eyebrow">BOOKING #{b.id}</span><h3>{b.categoryName}</h3><p>{isProvider ? `Customer: ${b.customerName}` : `Professional: ${b.providerName}`} · {new Date(b.scheduledAt).toLocaleString()}</p><p className="muted">{b.serviceAddress}</p></div><div className="booking-actions"><span className={`status status-${b.status.toLowerCase()}`}>{b.status}</span>{isProvider && b.status === 'PENDING' && <><button onClick={() => updateBooking(b.id, 'ACCEPTED')} disabled={busy}>Accept</button><button className="text-danger" onClick={() => updateBooking(b.id, 'REJECTED')} disabled={busy}>Decline</button></>}{isProvider && b.status === 'ACCEPTED' && <button onClick={() => updateBooking(b.id, 'COMPLETED')} disabled={busy}>Mark complete</button>}{!isProvider && ['PENDING','ACCEPTED'].includes(b.status) && <button className="text-danger" onClick={() => cancelBooking(b.id)} disabled={busy}>Cancel booking</button>}{!isProvider && b.status === 'COMPLETED' && (reviewedBookingIds.includes(b.id) ? <span className="status status-completed">Reviewed</span> : <button onClick={() => setSelectedReviewBooking(b)} disabled={busy}>Leave a review</button>)}</div></article>)}</div>}
+            <div className="booking-list">{visibleBookings.map(b => <article className="booking-card" key={b.id}><div className="booking-icon">⌂</div><div className="booking-main"><span className="eyebrow">BOOKING #{b.id}</span><h3>{b.categoryName}</h3><p>{isProvider ? `Customer: ${b.customerName}` : `Professional: ${b.providerName}`} · {new Date(b.scheduledAt).toLocaleString()}</p><p className="muted">{b.serviceAddress}</p></div><div className="booking-actions"><span className={`status status-${b.status.toLowerCase()}`}>{b.status}</span>{isProvider && b.status === 'PENDING' && <><button onClick={() => updateBooking(b.id, 'ACCEPTED')} disabled={busy}>Accept</button><button className="text-danger" onClick={() => updateBooking(b.id, 'REJECTED')} disabled={busy}>Decline</button></>}{isProvider && b.status === 'ACCEPTED' && <button onClick={() => updateBooking(b.id, 'COMPLETED')} disabled={busy}>Mark complete</button>}{!isProvider && b.status === 'PENDING' && <button onClick={() => { setSelectedRescheduleBooking(b); setRescheduleAt(new Date(b.scheduledAt).toISOString().slice(0,16)); }} disabled={busy}>Reschedule</button>}{!isProvider && ['PENDING','ACCEPTED'].includes(b.status) && <button className="text-danger" onClick={() => cancelBooking(b.id)} disabled={busy}>Cancel booking</button>}{!isProvider && b.status === 'COMPLETED' && (reviewedBookingIds.includes(b.id) ? <span className="status status-completed">Reviewed</span> : <button onClick={() => setSelectedReviewBooking(b)} disabled={busy}>Leave a review</button>)}</div></article>)}</div>}
         </>)}
       </main>
       <footer className="footer"><span>© {new Date().getFullYear()} ServiceSphere</span><span>Good help, right at home.</span></footer>
       {selectedProvider && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedProvider(null); }}><section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title"><button className="modal-close" onClick={() => setSelectedProvider(null)} aria-label="Close">×</button><span className="eyebrow">NEW SERVICE REQUEST</span><h2 id="booking-title">Book {selectedProvider.fullName}</h2><p className="muted">Choose a suitable time and share where the work is needed.</p><form className="form-stack" onSubmit={createBooking}><label>Service category<select required value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Choose category</option>{categories.filter(c => (selectedProvider.categories || []).includes(c.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Preferred date and time<input required type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0,16)} value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} /></label><label>Service address<input required maxLength="500" value={address} onChange={e => setAddress(e.target.value)} placeholder="Where should the professional visit?" /></label><label>Describe the work<textarea maxLength="2000" rows="3" value={description} onChange={e => setDescription(e.target.value)} placeholder="Add details that will help the professional prepare." /></label><button className="primary-btn" disabled={busy || !categoryId}>{busy ? 'Sending request…' : 'Send booking request ↗'}</button></form></section></div>}
 
+      {selectedRescheduleBooking && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedRescheduleBooking(null); }}>
+        <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="reschedule-title">
+          <button className="modal-close" onClick={() => setSelectedRescheduleBooking(null)} aria-label="Close">×</button>
+          <span className="eyebrow">CHANGE YOUR APPOINTMENT</span>
+          <h2 id="reschedule-title">Reschedule booking #{selectedRescheduleBooking.id}</h2>
+          <p className="muted">Pending requests can be moved to a new future date and time. Once a provider accepts, contact them to arrange a change.</p>
+          <form className="form-stack" onSubmit={rescheduleBooking}>
+            <label>New date and time<input required type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0,16)} value={rescheduleAt} onChange={e => setRescheduleAt(e.target.value)} /></label>
+            <button className="primary-btn" disabled={busy || !rescheduleAt}>{busy ? 'Updating…' : 'Save new appointment ↗'}</button>
+          </form>
+        </section>
+      </div>}
       {selectedReviewBooking && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedReviewBooking(null); }}>
         <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
           <button className="modal-close" onClick={() => setSelectedReviewBooking(null)} aria-label="Close">×</button>
