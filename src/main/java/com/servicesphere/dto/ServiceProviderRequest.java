@@ -32,7 +32,7 @@ public class ServiceProviderRequest {
     private BigDecimal hourlyRate;
 
     @NotEmpty(message = "At least one service category must be selected")
-    private Set<Long> categoryIds;
+    private Set<@NotNull(message = "Category IDs cannot contain null values") Long> categoryIds;
 
     public ServiceProviderRequest() {
     }
