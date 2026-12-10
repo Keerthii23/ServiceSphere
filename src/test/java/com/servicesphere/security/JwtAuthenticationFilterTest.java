@@ -93,6 +93,21 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void tokenRejectedByValidationDoesNotAuthenticateRequest() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer rejected-token");
+        MockFilterChain chain = new MockFilterChain();
+        when(jwtService.extractEmail("rejected-token")).thenReturn("person@example.com");
+        when(jwtService.isTokenValid("rejected-token", "person@example.com")).thenReturn(false);
+
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+
+        assertNotNull(chain.getRequest());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(jwtService).isTokenValid("rejected-token", "person@example.com");
+    }
+
+    @Test
     void existingAuthenticationIsNotReplaced() throws Exception {
         var existing = new UsernamePasswordAuthenticationToken("existing@example.com", null);
         SecurityContextHolder.getContext().setAuthentication(existing);
