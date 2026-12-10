@@ -89,6 +89,15 @@ public class ServiceReviewService {
                 .toList();
     }
 
+    public org.springframework.data.domain.Page<ReviewResponse> getProviderReviews(
+            Long providerId, org.springframework.data.domain.Pageable pageable) {
+        if (!providerRepository.existsById(providerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service provider not found.");
+        }
+        return reviewRepository.findByProviderId(providerId, pageable)
+                .map(ReviewResponse::from);
+    }
+
     public List<ProviderRatingSummary> getProviderRatingSummaries() {
         return reviewRepository.findProviderRatingSummaries();
     }
