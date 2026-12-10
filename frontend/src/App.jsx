@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { api } from './api';
 import { buildProviderProfilePayload, providerRegistrationPath } from './providerOnboarding';
+import { getProviderProfileStatus } from './providerProfileStatus';
 
 const readSession = () => {
   try { return JSON.parse(localStorage.getItem('servicesphere.session') || 'null'); }
@@ -33,6 +34,7 @@ function App() {
   const [error, setError] = useState('');
 
   const isProvider = session?.role === 'PROVIDER';
+  const providerProfileStatus = getProviderProfileStatus(providerProfile);
   const filteredProviders = useMemo(() => providers.filter(p =>
     !categoryId || (p.categories || []).includes(categories.find(c => String(c.id) === categoryId)?.name)
   ), [providers, categoryId, categories]);
@@ -201,6 +203,18 @@ function App() {
       <main className="dashboard">
         <section className="welcome-row"><div><span className="eyebrow">SERVICE THAT FITS YOUR DAY</span><h1>{activeTab === 'discover' ? 'Make room for what matters.' : 'Your service schedule.'}</h1><p>{activeTab === 'discover' ? 'Find a trusted professional for the jobs on your list.' : 'Track requests and stay up to date on every visit.'}</p></div><div className="welcome-stamp">✳ <span>HOME, MADE<br />EASIER</span></div></section>
         {notice && <p className="notice">{notice}</p>}{error && <p className="error">{error}</p>}
+        {isProvider && profileChecked && providerProfile && <section className="provider-status-card">
+          <div className="provider-status-heading">
+            <div><span className="eyebrow">PROFESSIONAL PROFILE</span><h2>Profile overview</h2><p>{providerProfileStatus.description}</p></div>
+            <span className={`profile-status-pill profile-status-${providerProfileStatus.tone}`}>{providerProfileStatus.label}</span>
+          </div>
+          <div className="provider-profile-details">
+            <div><span>Service area</span><strong>{providerProfile.serviceArea || 'Not provided'}</strong></div>
+            <div><span>Hourly rate</span><strong>{providerProfile.hourlyRate == null ? 'Not provided' : `₹${providerProfile.hourlyRate} / hour`}</strong></div>
+            <div><span>Experience</span><strong>{providerProfile.experienceYears ?? 0} years</strong></div>
+            <div><span>Services</span><strong>{providerProfile.categories?.join(', ') || 'No services selected'}</strong></div>
+          </div>
+        </section>}
         {isProvider && profileChecked && !providerProfile ? <section className="auth-card provider-onboarding">
           <span className="eyebrow">PROFESSIONAL ONBOARDING</span><h2>Set up your service profile</h2>
           <p className="muted">Tell customers what you do, where you work, and your hourly rate. Your profile will be reviewed before it appears in discovery.</p>
