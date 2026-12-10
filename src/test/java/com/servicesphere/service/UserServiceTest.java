@@ -42,7 +42,7 @@ class UserServiceTest {
     void registerNormalizesEmailAndNameAndHashesPassword() {
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
         when(passwordEncoder.encode("Password123")).thenReturn("encoded-password");
-        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
         User saved = userService.registerUser(registration);
 
@@ -51,7 +51,7 @@ class UserServiceTest {
         assertEquals("encoded-password", saved.getPassword());
         assertEquals("CUSTOMER", saved.getRole());
         verify(passwordEncoder).encode("Password123");
-        verify(userRepository).save(saved);
+        verify(userRepository).saveAndFlush(saved);
     }
 
     @Test
@@ -65,10 +65,25 @@ class UserServiceTest {
     }
 
     @Test
+    void registerReturnsDuplicateEmailErrorWhenUniqueConstraintWinsRace() {
+        when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("Password123")).thenReturn("encoded-password");
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+                        "Duplicate email"));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> userService.registerUser(registration));
+
+        assertEquals("Email is already registered", error.getMessage());
+        verify(userRepository).saveAndFlush(any(User.class));
+    }
+
+    @Test
     void registerPersistsPhoneNumber() {
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
         when(passwordEncoder.encode("Password123")).thenReturn("hash");
-        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
         assertEquals("9876543210", userService.registerUser(registration).getPhone());
     }
 
@@ -76,7 +91,7 @@ class UserServiceTest {
     void registerAlwaysAssignsCustomerRole() {
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
         when(passwordEncoder.encode("Password123")).thenReturn("hash");
-        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
         assertEquals("CUSTOMER", userService.registerUser(registration).getRole());
     }
 
@@ -84,7 +99,7 @@ class UserServiceTest {
     void providerRegistrationAssignsProviderRoleAndHashesPassword() {
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
         when(passwordEncoder.encode("Password123")).thenReturn("encoded-password");
-        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
         User saved = userService.registerProviderUser(registration);
 
@@ -107,7 +122,7 @@ class UserServiceTest {
     void providerRegistrationDoesNotChangeCustomerRegistrationRole() {
         when(userRepository.existsByEmail("customer@example.com")).thenReturn(false);
         when(passwordEncoder.encode("Password123")).thenReturn("hash");
-        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
         assertEquals("CUSTOMER", userService.registerUser(registration).getRole());
     }

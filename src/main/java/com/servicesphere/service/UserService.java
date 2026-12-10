@@ -55,7 +55,11 @@ public class UserService {
         user.setPhone(request.getPhone());
         user.setRole(role);
 
-        return userRepository.save(user);
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            throw new IllegalArgumentException("Email is already registered", exception);
+        }
     }
 
     @Transactional(readOnly = true)
