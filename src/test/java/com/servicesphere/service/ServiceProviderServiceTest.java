@@ -163,6 +163,19 @@ class ServiceProviderServiceTest {
     }
 
     @Test
+    void createProfileRejectsInactiveCategory() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        plumbing.setActive(false);
+        when(categoryRepository.findById(10L)).thenReturn(Optional.of(plumbing));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+
+        assertTrue(error.getMessage().contains("inactive"));
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
     void createProfileRejectsUnknownCategory() {
         when(providerRepository.existsByUserId(null)).thenReturn(false);
         when(categoryRepository.findById(10L)).thenReturn(Optional.empty());
@@ -267,6 +280,20 @@ class ServiceProviderServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> providerService.updateProviderProfile(404L, request));
         verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void updateProfileRejectsInactiveCategory() {
+        ServiceProvider provider = new ServiceProvider();
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(provider));
+        plumbing.setActive(false);
+        when(categoryRepository.findById(10L)).thenReturn(Optional.of(plumbing));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(8L, request));
+
+        assertTrue(error.getMessage().contains("inactive"));
         verify(providerRepository, never()).save(any(ServiceProvider.class));
     }
 
