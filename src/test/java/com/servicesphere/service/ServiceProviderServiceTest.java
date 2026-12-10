@@ -194,6 +194,49 @@ class ServiceProviderServiceTest {
     }
 
     @Test
+    void updateProfileResetsVerificationAndAvailability() {
+        ServiceProvider provider = new ServiceProvider();
+        provider.setVerificationStatus("VERIFIED");
+        provider.setAvailable(true);
+        provider.setBio("Old bio");
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(provider));
+        when(categoryRepository.findById(10L)).thenReturn(Optional.of(plumbing));
+        when(providerRepository.save(provider)).thenReturn(provider);
+
+        ServiceProvider updated = providerService.updateProviderProfile(8L, request);
+
+        assertSame(provider, updated);
+        assertEquals("Experienced plumber", updated.getBio());
+        assertEquals(5, updated.getExperienceYears());
+        assertEquals("Guntur", updated.getServiceArea());
+        assertEquals(new BigDecimal("450.00"), updated.getHourlyRate());
+        assertEquals(Set.of(plumbing), updated.getCategories());
+        assertEquals("PENDING", updated.getVerificationStatus());
+        assertFalse(updated.getAvailable());
+        verify(providerRepository).save(provider);
+    }
+
+    @Test
+    void updateProfileRejectsMissingProvider() {
+        when(providerRepository.findByUserId(404L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(404L, request));
+        verifyNoInteractions(categoryRepository);
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
+    void updateProfileRejectsUnknownCategory() {
+        when(providerRepository.findByUserId(8L)).thenReturn(Optional.of(new ServiceProvider()));
+        when(categoryRepository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> providerService.updateProviderProfile(8L, request));
+        verify(providerRepository, never()).save(any(ServiceProvider.class));
+    }
+
+    @Test
     void updateAvailabilityEnablesVerifiedProvider() {
         ServiceProvider provider = new ServiceProvider();
         provider.setVerificationStatus("VERIFIED");

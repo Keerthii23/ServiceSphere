@@ -139,6 +139,53 @@ class ServiceProviderControllerTest {
     }
 
     @Test
+    void updatesCurrentProvidersOwnProfileAndReturnsPendingReviewState() {
+        User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(user.getId()).thenReturn(12L);
+        ServiceProviderRequest request = new ServiceProviderRequest();
+        ServiceProvider provider = mock(ServiceProvider.class);
+        ServiceProviderResponse expected = response();
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.providerExistsForUser(12L)).thenReturn(true);
+        when(providerService.updateProviderProfile(12L, request)).thenReturn(provider);
+        when(providerMapper.toResponse(provider)).thenReturn(expected);
+
+        var result = controller.updateMyProviderProfile(request);
+
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals(expected, result.getBody());
+    }
+
+    @Test
+    void deniesCustomerFromUpdatingProviderProfile() {
+        User customer = providerUser();
+        when(customer.getRole()).thenReturn("CUSTOMER");
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(customer));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateMyProviderProfile(new ServiceProviderRequest()));
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verifyNoInteractions(providerService, providerMapper);
+    }
+
+    @Test
+    void returnsNotFoundWhenProviderProfileDoesNotExistForUpdate() {
+        User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(user.getId()).thenReturn(12L);
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.providerExistsForUser(12L)).thenReturn(false);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.updateMyProviderProfile(new ServiceProviderRequest()));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verify(providerService, never()).updateProviderProfile(anyLong(), any());
+    }
+
+    @Test
     void updatesAvailabilityForAuthenticatedProvider() {
         User user = providerUser();
         when(user.getRole()).thenReturn("PROVIDER");
