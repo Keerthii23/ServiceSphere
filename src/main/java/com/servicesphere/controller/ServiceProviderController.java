@@ -219,8 +219,15 @@ public class ServiceProviderController {
                     "Only service providers can create provider profiles.");
         }
 
-        ServiceProvider provider =
-                providerService.createProviderProfile(user, request);
+        ServiceProvider provider;
+        try {
+            provider = providerService.createProviderProfile(user, request);
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    exception.getMessage(),
+                    exception);
+        }
 
         ServiceProviderResponse response =
                 providerMapper.toResponse(provider);

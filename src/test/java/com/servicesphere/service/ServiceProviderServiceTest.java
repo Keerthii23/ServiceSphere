@@ -119,7 +119,7 @@ class ServiceProviderServiceTest {
                 () -> providerService.createProviderProfile(providerUser, request));
 
         verifyNoInteractions(categoryRepository);
-        verify(providerRepository, never()).save(any(ServiceProvider.class));
+        verify(providerRepository, never()).saveAndFlush(any(ServiceProvider.class));
     }
 
     @Test
@@ -172,7 +172,7 @@ class ServiceProviderServiceTest {
                 () -> providerService.createProviderProfile(providerUser, request));
 
         assertTrue(error.getMessage().contains("inactive"));
-        verify(providerRepository, never()).save(any(ServiceProvider.class));
+        verify(providerRepository, never()).saveAndFlush(any(ServiceProvider.class));
     }
 
     @Test
@@ -184,7 +184,7 @@ class ServiceProviderServiceTest {
                 () -> providerService.createProviderProfile(providerUser, request));
 
         verifyNoInteractions(categoryRepository);
-        verify(providerRepository, never()).save(any(ServiceProvider.class));
+        verify(providerRepository, never()).saveAndFlush(any(ServiceProvider.class));
     }
 
     @Test
@@ -195,14 +195,29 @@ class ServiceProviderServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> providerService.createProviderProfile(providerUser, request));
 
-        verify(providerRepository, never()).save(any(ServiceProvider.class));
+        verify(providerRepository, never()).saveAndFlush(any(ServiceProvider.class));
+    }
+
+    @Test
+    void createProfileReturnsConflictWhenConcurrentInsertViolatesUniqueUserConstraint() {
+        when(providerRepository.existsByUserId(null)).thenReturn(false);
+        when(categoryRepository.findById(10L)).thenReturn(Optional.of(plumbing));
+        when(providerRepository.saveAndFlush(any(ServiceProvider.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+                        "Duplicate provider user"));
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> providerService.createProviderProfile(providerUser, request));
+
+        assertTrue(error.getMessage().contains("already exists"));
+        verify(providerRepository).saveAndFlush(any(ServiceProvider.class));
     }
 
     @Test
     void createProfilePersistsDetailsAndStartsPendingAndUnavailable() {
         when(providerRepository.existsByUserId(null)).thenReturn(false);
         when(categoryRepository.findById(10L)).thenReturn(Optional.of(plumbing));
-        when(providerRepository.save(any(ServiceProvider.class)))
+        when(providerRepository.saveAndFlush(any(ServiceProvider.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         ServiceProvider saved = providerService.createProviderProfile(providerUser, request);
@@ -215,7 +230,7 @@ class ServiceProviderServiceTest {
         assertEquals(Set.of(plumbing), saved.getCategories());
         assertFalse(saved.getAvailable());
         assertEquals("PENDING", saved.getVerificationStatus());
-        verify(providerRepository).save(any(ServiceProvider.class));
+        verify(providerRepository).saveAndFlush(any(ServiceProvider.class));
     }
 
     @Test
