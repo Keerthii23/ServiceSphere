@@ -6,9 +6,9 @@ const categories = [
   { id: 2, name: 'Plumbing' }
 ];
 const providers = [
-  { id: 10, fullName: 'Anita Rao', serviceArea: 'Guntur', bio: 'Home cleaning specialist', categories: ['Cleaning'] },
-  { id: 11, fullName: 'Ravi Kumar', serviceArea: 'Vijayawada', bio: 'Pipe and tap repairs', categories: ['Plumbing'] },
-  { id: 12, fullName: 'Meera Das', serviceArea: 'Guntur East', bio: 'General home services', categories: ['Cleaning', 'Plumbing'] }
+  { id: 10, fullName: 'Anita Rao', serviceArea: 'Guntur', bio: 'Home cleaning specialist', hourlyRate: 150, categories: ['Cleaning'] },
+  { id: 11, fullName: 'Ravi Kumar', serviceArea: 'Vijayawada', bio: 'Pipe and tap repairs', hourlyRate: 300, categories: ['Plumbing'] },
+  { id: 12, fullName: 'Meera Das', serviceArea: 'Guntur East', bio: 'General home services', hourlyRate: 450, categories: ['Cleaning', 'Plumbing'] }
 ];
 
 describe('filterProviders', () => {
@@ -53,7 +53,7 @@ describe('filterProviders', () => {
 
   it('combines category, text, and price filters', () => {
     expect(filterProviders(providers, categories, '1', 'guntur', { maxRate: '300' })
-      .map(provider => provider.id)).toEqual([10, 12]);
+      .map(provider => provider.id)).toEqual([10]);
   });
 
   it('returns all providers when both filters are empty', () => {
