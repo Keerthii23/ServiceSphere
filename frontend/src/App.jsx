@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { api } from './api';
+import CustomerProfileManager from './CustomerProfileManager';
 import { buildProviderProfilePayload, providerRegistrationPath } from './providerOnboarding';
 import { getProviderProfileStatus } from './providerProfileStatus';
 import { filterProviders, sortProviders } from './providerDiscovery';
@@ -341,7 +342,7 @@ function App() {
         <a className="brand" href="#home"><span className="brand-mark">S</span> ServiceSphere</a>
         <nav>{isAdmin
           ? <button className={activeTab === 'reviews' ? 'nav-active' : ''} onClick={() => { setActiveTab('reviews'); loadPendingProviders(session.token); }}>Review providers</button>
-          : <><button className={activeTab === 'discover' ? 'nav-active' : ''} onClick={() => setActiveTab('discover')}>Discover</button><button className={activeTab === 'bookings' ? 'nav-active' : ''} onClick={() => { setActiveTab('bookings'); loadBookings(session.token); }}>My bookings</button></>}
+          : <><button className={activeTab === 'discover' ? 'nav-active' : ''} onClick={() => setActiveTab('discover')}>Discover</button><button className={activeTab === 'bookings' ? 'nav-active' : ''} onClick={() => { setActiveTab('bookings'); loadBookings(session.token); }}>My bookings</button>{!isProvider && <button className={activeTab === 'profile' ? 'nav-active' : ''} onClick={() => setActiveTab('profile')}>My profile</button>}</>}
         </nav>
         <div className="account"><span className="avatar">{(session.fullName || session.email || 'U').slice(0,1).toUpperCase()}</span><span className="account-name">{session.fullName || session.email}</span><button className="logout" onClick={logout}>Sign out</button></div>
       </header>
@@ -365,7 +366,7 @@ function App() {
                 <button className="text-danger" disabled={busy} onClick={() => updateProviderVerification(provider.id, 'REJECTED')}>Reject</button>
               </div>
             </article>)}</div>}
-        </> : isProvider && profileChecked && providerProfile && !editingProfile && <section className="provider-status-card">
+        </> : activeTab === 'profile' && !isProvider ? <CustomerProfileManager token={session.token} /> : isProvider && profileChecked && providerProfile && !editingProfile && <section className="provider-status-card">
           <div className="provider-status-heading">
             <div><span className="eyebrow">PROFESSIONAL PROFILE</span><h2>Profile overview</h2><p>{providerProfileStatus.description}</p></div>
             <span className={`profile-status-pill profile-status-${providerProfileStatus.tone}`}>{providerProfileStatus.label}</span>
