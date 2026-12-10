@@ -5,10 +5,12 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import com.servicesphere.entity.BookingStatus;
 import com.servicesphere.entity.ServiceBooking;
 
 public interface ServiceBookingRepository extends JpaRepository<ServiceBooking, Long> {
     List<ServiceBooking> findByCustomerIdOrderByScheduledAtDesc(Long customerId);
     List<ServiceBooking> findByProviderUserIdOrderByScheduledAtDesc(Long providerUserId);
     Optional<ServiceBooking> findByIdAndCustomerId(Long id, Long customerId);
+    long countByStatus(BookingStatus status);
 }
