@@ -63,7 +63,14 @@ public class ServiceReviewService {
         review.setRating(request.getRating());
         review.setComment(request.getComment() == null ? null : request.getComment().trim());
 
-        return ReviewResponse.from(reviewRepository.save(review));
+        try {
+            return ReviewResponse.from(reviewRepository.saveAndFlush(review));
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A review has already been submitted for this booking.",
+                    exception);
+        }
     }
 
     public List<Long> getReviewedBookingIds(String customerEmail) {
