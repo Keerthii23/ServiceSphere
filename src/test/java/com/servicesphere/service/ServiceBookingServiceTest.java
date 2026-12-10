@@ -170,6 +170,32 @@ class ServiceBookingServiceTest {
     }
 
     @Test
+    void providerCannotCompleteBookingThatIsStillPending() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.PENDING);
+        when(bookingRepository.findById(7L)).thenReturn(Optional.of(booking));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> bookingService.updateProviderStatus(
+                        "provider@example.com", 7L, BookingStatus.COMPLETED));
+
+        assertEquals(409, error.getStatusCode().value());
+        verify(bookingRepository, never()).save(any(ServiceBooking.class));
+    }
+
+    @Test
+    void providerCannotRejectBookingAfterAcceptingIt() {
+        ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.ACCEPTED);
+        when(bookingRepository.findById(7L)).thenReturn(Optional.of(booking));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> bookingService.updateProviderStatus(
+                        "provider@example.com", 7L, BookingStatus.REJECTED));
+
+        assertEquals(409, error.getStatusCode().value());
+        verify(bookingRepository, never()).save(any(ServiceBooking.class));
+    }
+
+    @Test
     void customerCanCancelOwnPendingBooking() {
         ServiceBooking booking = bookingFor(providerUser, customer, BookingStatus.PENDING);
         when(bookingRepository.findByIdAndCustomerId(7L, 11L)).thenReturn(Optional.of(booking));
