@@ -82,6 +82,19 @@ class ServiceProviderRequestValidationTest {
     }
 
     @Test
+    void rejectsNullCategoryIdentifiers() {
+        var request = validRequest();
+        var ids = new java.util.HashSet<Long>();
+        ids.add(null);
+        request.setCategoryIds(ids);
+
+        var fields = validator.validate(request).stream()
+                .map(v -> v.getPropertyPath().toString()).collect(Collectors.toSet());
+        assertTrue(fields.stream().anyMatch(path -> path.startsWith("categoryIds")),
+                "Expected validation error for a null category identifier");
+    }
+
+    @Test
     void rejectsBioLongerThan1000Characters() {
         var request = validRequest();
         request.setBio("b".repeat(1001));
