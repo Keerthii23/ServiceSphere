@@ -15,6 +15,7 @@ function App() {
   const [accountType, setAccountType] = useState('CUSTOMER');
   const [providerProfile, setProviderProfile] = useState(null);
   const [profileChecked, setProfileChecked] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({ bio: '', experienceYears: '0', serviceArea: '', hourlyRate: '' });
   const [profileCategories, setProfileCategories] = useState([]);
   const [email, setEmail] = useState('');
@@ -116,16 +117,35 @@ function App() {
     finally { setBusy(false); }
   }
 
-  async function createProviderProfile(event) {
+  function startEditingProviderProfile() {
+    setProfileForm({
+      bio: providerProfile.bio || '',
+      experienceYears: String(providerProfile.experienceYears ?? 0),
+      serviceArea: providerProfile.serviceArea || '',
+      hourlyRate: String(providerProfile.hourlyRate ?? '')
+    });
+    setProfileCategories(categories
+      .filter(category => (providerProfile.categories || []).includes(category.name))
+      .map(category => String(category.id)));
+    setEditingProfile(true);
+    setError('');
+    setNotice('');
+  }
+
+  async function saveProviderProfile(event) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    const isEditing = Boolean(providerProfile);
     try {
-      const profile = await api('/api/providers/profile', {
+      const profile = await api(isEditing ? '/api/providers/me/profile' : '/api/providers/profile', {
         token: session.token,
-        method: 'POST',
+        method: isEditing ? 'PUT' : 'POST',
         body: JSON.stringify(buildProviderProfilePayload(profileForm, profileCategories))
       });
       setProviderProfile(profile);
-      setNotice('Your professional profile was submitted. It will remain unavailable until it is verified.');
+      setEditingProfile(false);
+      setNotice(isEditing
+        ? 'Your profile was updated and sent for verification. It is hidden from customers until approved.'
+        : 'Your professional profile was submitted. It will remain unavailable until it is verified.');
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -267,7 +287,7 @@ function App() {
                 <button className="text-danger" disabled={busy} onClick={() => updateProviderVerification(provider.id, 'REJECTED')}>Reject</button>
               </div>
             </article>)}</div>}
-        </> : isProvider && profileChecked && providerProfile && <section className="provider-status-card">
+        </> : isProvider && profileChecked && providerProfile && !editingProfile && <section className="provider-status-card">
           <div className="provider-status-heading">
             <div><span className="eyebrow">PROFESSIONAL PROFILE</span><h2>Profile overview</h2><p>{providerProfileStatus.description}</p></div>
             <span className={`profile-status-pill profile-status-${providerProfileStatus.tone}`}>{providerProfileStatus.label}</span>
@@ -278,6 +298,9 @@ function App() {
             <div><span>Experience</span><strong>{providerProfile.experienceYears ?? 0} years</strong></div>
             <div><span>Services</span><strong>{providerProfile.categories?.join(', ') || 'No services selected'}</strong></div>
           </div>
+          <div className="provider-profile-edit-action">
+            <button className="outline-btn" onClick={startEditingProviderProfile}>Edit profile</button>
+          </div>
           {providerProfile.verificationStatus === 'VERIFIED' && <div className="provider-availability-action">
             <p>{providerProfile.available ? 'You are visible to customers and can receive new service requests.' : 'Your profile is verified but hidden from customers until you become available.'}</p>
             <button className="outline-btn availability-toggle-btn" disabled={busy}
@@ -286,16 +309,17 @@ function App() {
             </button>
           </div>}
         </section>}
-        {!isAdmin && (isProvider && profileChecked && !providerProfile ? <section className="auth-card provider-onboarding">
-          <span className="eyebrow">PROFESSIONAL ONBOARDING</span><h2>Set up your service profile</h2>
-          <p className="muted">Tell customers what you do, where you work, and your hourly rate. Your profile will be reviewed before it appears in discovery.</p>
-          <form className="form-stack" onSubmit={createProviderProfile}>
+        {!isAdmin && (isProvider && profileChecked && (!providerProfile || editingProfile) ? <section className="auth-card provider-onboarding">
+          <span className="eyebrow">{providerProfile ? 'UPDATE PROFESSIONAL PROFILE' : 'PROFESSIONAL ONBOARDING'}</span><h2>{providerProfile ? 'Edit your service profile' : 'Set up your service profile'}</h2>
+          <p className="muted">{providerProfile ? 'Changes to your profile must be reviewed again. Your profile will be hidden from customers until it is approved.' : 'Tell customers what you do, where you work, and your hourly rate. Your profile will be reviewed before it appears in discovery.'}</p>
+          <form className="form-stack" onSubmit={saveProviderProfile}>
             <label>Professional bio<textarea rows="4" maxLength="1000" value={profileForm.bio} onChange={e => setProfileForm(v => ({ ...v, bio: e.target.value }))} placeholder="Describe your services and experience" /></label>
             <label>Years of experience<input required type="number" min="0" max="60" value={profileForm.experienceYears} onChange={e => setProfileForm(v => ({ ...v, experienceYears: e.target.value }))} /></label>
             <label>Service area<input required maxLength="150" value={profileForm.serviceArea} onChange={e => setProfileForm(v => ({ ...v, serviceArea: e.target.value }))} placeholder="City or areas you serve" /></label>
             <label>Hourly rate (₹)<input required type="number" min="0.01" max="99999999" step="0.01" value={profileForm.hourlyRate} onChange={e => setProfileForm(v => ({ ...v, hourlyRate: e.target.value }))} /></label>
             <fieldset><legend>Services you provide</legend><div className="category-strip">{categories.map(category => <label className="category-chip" key={category.id}><input type="checkbox" checked={profileCategories.includes(String(category.id))} onChange={e => setProfileCategories(current => e.target.checked ? [...current, String(category.id)] : current.filter(id => id !== String(category.id)))} />{category.name}</label>)}</div></fieldset>
-            <button className="primary-btn" disabled={busy || profileCategories.length === 0}>{busy ? 'Submitting profile…' : 'Submit professional profile ↗'}</button>
+            <button className="primary-btn" disabled={busy || profileCategories.length === 0}>{busy ? 'Saving profile…' : providerProfile ? 'Resubmit profile for verification ↗' : 'Submit professional profile ↗'}</button>
+            {providerProfile && <button type="button" className="outline-btn" onClick={() => setEditingProfile(false)} disabled={busy}>Cancel editing</button>}
           </form>
         </section> : activeTab === 'discover' ? <>
           <section className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>Find your service</h2></div><select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></section>

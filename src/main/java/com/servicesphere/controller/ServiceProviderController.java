@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -102,6 +103,43 @@ public class ServiceProviderController {
                 providerMapper.toResponse(provider);
 
         return ResponseEntity.ok(response);
+    }
+
+    // Update the authenticated provider's professional profile
+    @PutMapping("/me/profile")
+    public ResponseEntity<ServiceProviderResponse> updateMyProviderProfile(
+            @Valid @RequestBody ServiceProviderRequest request) {
+
+        String email = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found."));
+
+        if (!"PROVIDER".equals(user.getRole())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only service providers can update provider profiles.");
+        }
+
+        if (!providerService.providerExistsForUser(user.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Provider profile not found.");
+        }
+
+        try {
+            ServiceProvider provider = providerService.updateProviderProfile(user.getId(), request);
+            return ResponseEntity.ok(providerMapper.toResponse(provider));
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    exception.getMessage(),
+                    exception);
+        }
     }
 
     // Update the authenticated provider's availability after verification

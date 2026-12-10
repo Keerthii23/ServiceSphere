@@ -105,6 +105,39 @@ public class ServiceProviderService {
     }
 
     @Transactional
+    public ServiceProvider updateProviderProfile(Long userId, ServiceProviderRequest request) {
+        ServiceProvider provider = providerRepository.findByUserId(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Service provider not found for user ID: " + userId));
+
+        if (request.getExperienceYears() == null || request.getExperienceYears() < 0) {
+            throw new IllegalArgumentException("Experience years must be zero or greater.");
+        }
+        if (request.getCategoryIds() == null || request.getCategoryIds().isEmpty()) {
+            throw new IllegalArgumentException("At least one service category must be selected.");
+        }
+
+        Set<ServiceCategory> categories = new HashSet<>();
+        for (Long categoryId : request.getCategoryIds()) {
+            ServiceCategory category = categoryRepository.findById(categoryId)
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("Service category not found: " + categoryId));
+            categories.add(category);
+        }
+
+        provider.setBio(request.getBio());
+        provider.setExperienceYears(request.getExperienceYears());
+        provider.setServiceArea(request.getServiceArea());
+        provider.setHourlyRate(request.getHourlyRate());
+        provider.setCategories(categories);
+        provider.setAvailable(false);
+        provider.setVerificationStatus("PENDING");
+
+        return providerRepository.save(provider);
+    }
+
+    @Transactional
     public ServiceProvider updateAvailability(Long userId, boolean available) {
         ServiceProvider provider = providerRepository.findByUserId(userId)
                 .orElseThrow(() ->
