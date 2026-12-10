@@ -37,7 +37,6 @@ class ProviderDoubleBookingTest {
     void rejectsSecondActiveBookingForSameProviderAndTime() {
         User customer = mock(User.class);
         when(customer.getRole()).thenReturn("CUSTOMER");
-        when(customer.getId()).thenReturn(11L);
         when(userRepository.findByEmail("customer@example.com")).thenReturn(Optional.of(customer));
 
         ServiceProvider provider = mock(ServiceProvider.class);
