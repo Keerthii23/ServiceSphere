@@ -53,3 +53,8 @@
 
 .provider-meta span{max-width:72%;line-height:1.55}
 .provider-profile-details{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+
+.provider-filters{display:flex;gap:10px;align-items:center}
+.provider-search{width:230px;border:1px solid #dfe5dd;border-radius:8px;background:#fff;padding:10px 13px;outline:none;color:#20362c;font-size:13px}
+.provider-search:focus{border-color:#648d76;box-shadow:0 0 0 3px #dce9df}
+@media(max-width:620px){.provider-filters{flex:1;flex-direction:column;align-items:stretch}.provider-search{width:100%}.provider-filters select{width:100%}}
