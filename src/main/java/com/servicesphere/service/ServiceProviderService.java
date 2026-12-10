@@ -109,7 +109,13 @@ public class ServiceProviderService {
         provider.setAvailable(false);
         provider.setVerificationStatus("PENDING");
 
-        return providerRepository.save(provider);
+        try {
+            return providerRepository.saveAndFlush(provider);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            throw new IllegalStateException(
+                    "A provider profile already exists for this user.",
+                    exception);
+        }
     }
 
     @Transactional

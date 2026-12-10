@@ -251,6 +251,21 @@ class ServiceProviderControllerTest {
     }
 
     @Test
+    void returnsConflictWhenProviderProfileAlreadyExists() {
+        User user = providerUser();
+        when(user.getRole()).thenReturn("PROVIDER");
+        when(userRepository.findByEmail("provider@example.com")).thenReturn(Optional.of(user));
+        when(providerService.createProviderProfile(eq(user), any(ServiceProviderRequest.class)))
+                .thenThrow(new IllegalStateException("A provider profile already exists for this user."));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.createProviderProfile(new ServiceProviderRequest()));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verifyNoInteractions(providerMapper);
+    }
+
+    @Test
     void deniesCustomerFromCreatingProviderProfile() {
         User customer = providerUser();
         when(customer.getRole()).thenReturn("CUSTOMER");
