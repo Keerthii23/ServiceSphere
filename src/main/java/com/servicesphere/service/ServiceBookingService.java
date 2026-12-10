@@ -61,6 +61,14 @@ public class ServiceBookingService {
                     "The selected category is not offered by this provider.");
         }
 
+        boolean slotTaken = bookingRepository.existsByProviderIdAndScheduledAtAndStatusIn(
+                provider.getId(), request.getScheduledAt(),
+                List.of(BookingStatus.PENDING, BookingStatus.ACCEPTED));
+        if (slotTaken) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "This provider already has a booking at the selected time.");
+        }
+
         ServiceBooking booking = new ServiceBooking();
         booking.setCustomer(customer);
         booking.setProvider(provider);
