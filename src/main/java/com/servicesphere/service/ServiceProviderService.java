@@ -120,6 +120,28 @@ public class ServiceProviderService {
         return providerRepository.save(provider);
     }
 
+    public List<ServiceProvider> getPendingProviders() {
+        return providerRepository.findByVerificationStatus("PENDING");
+    }
+
+    @Transactional
+    public ServiceProvider updateVerificationStatus(Long providerId, String verificationStatus) {
+        if (!"VERIFIED".equals(verificationStatus) && !"REJECTED".equals(verificationStatus)) {
+            throw new IllegalArgumentException("Verification status must be VERIFIED or REJECTED.");
+        }
+
+        ServiceProvider provider = providerRepository.findById(providerId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Service provider not found with ID: " + providerId));
+
+        provider.setVerificationStatus(verificationStatus);
+        if ("REJECTED".equals(verificationStatus)) {
+            provider.setAvailable(false);
+        }
+
+        return providerRepository.save(provider);
+    }
+
     @Transactional
     public ServiceProvider saveProvider(ServiceProvider provider) {
         return providerRepository.save(provider);

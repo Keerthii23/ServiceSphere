@@ -23,6 +23,7 @@ function App() {
   const [categories, setCategories] = useState([]);
   const [providers, setProviders] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [pendingProviders, setPendingProviders] = useState([]);
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [categoryId, setCategoryId] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
@@ -34,6 +35,7 @@ function App() {
   const [error, setError] = useState('');
 
   const isProvider = session?.role === 'PROVIDER';
+  const isAdmin = session?.role === 'ADMIN';
   const providerProfileStatus = getProviderProfileStatus(providerProfile);
   const filteredProviders = useMemo(() => providers.filter(p =>
     !categoryId || (p.categories || []).includes(categories.find(c => String(c.id) === categoryId)?.name)
@@ -56,6 +58,10 @@ function App() {
     setCategories(categoryData || []);
     setProviders(providerData || []);
   }
+  async function loadPendingProviders(token) {
+    setPendingProviders(await api('/api/admin/providers/pending', { token }) || []);
+  }
+
   async function loadBookings(token, role = session?.role) {
     const endpoint = role === 'PROVIDER' ? '/api/bookings/provider' : '/api/bookings/my';
     setBookings(await api(endpoint, { token }) || []);
@@ -64,7 +70,13 @@ function App() {
   useEffect(() => {
     if (!session?.token) return;
     let cancelled = false;
-    const tasks = [loadMarketplace(session.token), loadBookings(session.token, session.role)];
+    const tasks = [loadMarketplace(session.token)];
+    if (session.role === 'ADMIN') {
+      setActiveTab('reviews');
+      tasks.push(loadPendingProviders(session.token));
+    } else {
+      tasks.push(loadBookings(session.token, session.role));
+    }
     if (session.role === 'PROVIDER') {
       tasks.push(api('/api/providers/me', { token: session.token })
         .then(profile => { if (!cancelled) setProviderProfile(profile); })
@@ -110,6 +122,20 @@ function App() {
       });
       setProviderProfile(profile);
       setNotice('Your professional profile was submitted. It will remain unavailable until it is verified.');
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function updateProviderVerification(providerId, verificationStatus) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const updated = await api(`/api/admin/providers/${providerId}/verification`, {
+        token: session.token,
+        method: 'PATCH',
+        body: JSON.stringify({ verificationStatus })
+      });
+      setPendingProviders(current => current.filter(provider => provider.id !== providerId));
+      setNotice(`${updated.fullName}'s profile was ${verificationStatus.toLowerCase()}.`);
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -211,13 +237,33 @@ function App() {
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#home"><span className="brand-mark">S</span> ServiceSphere</a>
-        <nav><button className={activeTab === 'discover' ? 'nav-active' : ''} onClick={() => setActiveTab('discover')}>Discover</button><button className={activeTab === 'bookings' ? 'nav-active' : ''} onClick={() => { setActiveTab('bookings'); loadBookings(session.token); }}>My bookings</button></nav>
+        <nav>{isAdmin
+          ? <button className={activeTab === 'reviews' ? 'nav-active' : ''} onClick={() => { setActiveTab('reviews'); loadPendingProviders(session.token); }}>Review providers</button>
+          : <><button className={activeTab === 'discover' ? 'nav-active' : ''} onClick={() => setActiveTab('discover')}>Discover</button><button className={activeTab === 'bookings' ? 'nav-active' : ''} onClick={() => { setActiveTab('bookings'); loadBookings(session.token); }}>My bookings</button></>}
+        </nav>
         <div className="account"><span className="avatar">{(session.fullName || session.email || 'U').slice(0,1).toUpperCase()}</span><span className="account-name">{session.fullName || session.email}</span><button className="logout" onClick={logout}>Sign out</button></div>
       </header>
       <main className="dashboard">
-        <section className="welcome-row"><div><span className="eyebrow">SERVICE THAT FITS YOUR DAY</span><h1>{activeTab === 'discover' ? 'Make room for what matters.' : 'Your service schedule.'}</h1><p>{activeTab === 'discover' ? 'Find a trusted professional for the jobs on your list.' : 'Track requests and stay up to date on every visit.'}</p></div><div className="welcome-stamp">✳ <span>HOME, MADE<br />EASIER</span></div></section>
+        <section className="welcome-row"><div><span className="eyebrow">SERVICE THAT FITS YOUR DAY</span><h1>{isAdmin ? 'Provider verification desk.' : activeTab === 'discover' ? 'Make room for what matters.' : 'Your service schedule.'}</h1><p>{isAdmin ? 'Review professional profiles before they become visible in the marketplace.' : activeTab === 'discover' ? 'Find a trusted professional for the jobs on your list.' : 'Track requests and stay up to date on every visit.'}</p></div><div className="welcome-stamp">✳ <span>HOME, MADE<br />EASIER</span></div></section>
         {notice && <p className="notice">{notice}</p>}{error && <p className="error">{error}</p>}
-        {isProvider && profileChecked && providerProfile && <section className="provider-status-card">
+        {isAdmin ? <>
+          <section className="section-heading"><div><span className="eyebrow">ADMINISTRATION</span><h2>Pending provider profiles</h2></div><span className="result-count">{pendingProviders.length} awaiting review</span></section>
+          {pendingProviders.length === 0 ? <div className="empty-state"><span>✓</span><h3>All caught up</h3><p>There are no provider profiles waiting for verification.</p></div> :
+            <div className="booking-list">{pendingProviders.map(provider => <article className="booking-card admin-provider-card" key={provider.id}>
+              <div className="booking-icon">✳</div>
+              <div className="booking-main">
+                <span className="eyebrow">PROVIDER PROFILE #{provider.id}</span>
+                <h3>{provider.fullName}</h3>
+                <p>{provider.serviceArea || 'Service area not provided'} · {provider.experienceYears ?? 0} years experience · ₹{provider.hourlyRate ?? '—'} / hour</p>
+                <p>{provider.bio || 'No professional bio provided.'}</p>
+                <div className="tag-row">{(provider.categories || []).map(category => <span key={category}>{category}</span>)}</div>
+              </div>
+              <div className="booking-actions admin-provider-actions">
+                <button disabled={busy} onClick={() => updateProviderVerification(provider.id, 'VERIFIED')}>Approve</button>
+                <button className="text-danger" disabled={busy} onClick={() => updateProviderVerification(provider.id, 'REJECTED')}>Reject</button>
+              </div>
+            </article>)}</div>}
+        </> : isProvider && profileChecked && providerProfile && <section className="provider-status-card">
           <div className="provider-status-heading">
             <div><span className="eyebrow">PROFESSIONAL PROFILE</span><h2>Profile overview</h2><p>{providerProfileStatus.description}</p></div>
             <span className={`profile-status-pill profile-status-${providerProfileStatus.tone}`}>{providerProfileStatus.label}</span>
@@ -236,7 +282,7 @@ function App() {
             </button>
           </div>}
         </section>}
-        {isProvider && profileChecked && !providerProfile ? <section className="auth-card provider-onboarding">
+        {!isAdmin && isProvider && profileChecked && !providerProfile ? <section className="auth-card provider-onboarding">
           <span className="eyebrow">PROFESSIONAL ONBOARDING</span><h2>Set up your service profile</h2>
           <p className="muted">Tell customers what you do, where you work, and your hourly rate. Your profile will be reviewed before it appears in discovery.</p>
           <form className="form-stack" onSubmit={createProviderProfile}>
