@@ -1,45 +1,44 @@
 # ServiceSphere Web
 
-React + Vite frontend for the ServiceSphere home-services marketplace.
+React 19 + Vite frontend for the ServiceSphere home-services marketplace.
 
 ## Requirements
 
 - Node.js 22+
 - npm 10+
-- ServiceSphere Spring Boot API running on port 8080
+- ServiceSphere Spring Boot API running at `http://localhost:8080`
 
 ## Run locally
 
 ```bash
-cd frontend
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. API calls to `/api` are proxied to `http://localhost:8080` by default.
+Open the local URL printed by Vite (usually `http://localhost:5173`). API calls to `/api` are proxied to `http://localhost:8080`.
 
-To use a separately hosted API, create `.env.local` and set:
+To use a separately hosted API, create `.env.local` in this folder and set:
 
 ```env
 VITE_API_BASE_URL=https://your-api-host
 ```
 
-## Production build
+## Included workflows
+
+- Customer and provider registration/login.
+- Customer marketplace browsing and category filtering.
+- Customer booking requests, booking history, and cancellation.
+- Provider profile onboarding, editing, and resubmission for verification.
+- Provider availability controls after admin approval.
+- Provider booking inbox with accept, decline, and complete actions.
+- Administrator review queue with approve/reject actions.
+
+## Tests and production build
 
 ```bash
+npm test
 npm run build
 npm run preview
 ```
 
 The production bundle is generated in `dist/`.
-
-## Included flows
-
-- Customer registration and login using the existing JWT API.
-- Browse service categories and verified providers.
-- Filter providers by category.
-- Submit service bookings with a future date/time and service address.
-- View customer bookings and cancel pending/accepted requests.
-- Provider booking inbox with accept, decline, and complete actions.
-
-The API currently registers new accounts as customers. Provider accounts must already exist with the `PROVIDER` role and a provider profile in the backend.
