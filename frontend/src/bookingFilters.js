@@ -3,6 +3,7 @@ export function filterBookings(bookings, statusFilter = 'ALL', searchTerm = '', 
   const normalizedSearch = String(searchTerm ?? '').trim().toLowerCase();
 
   return bookings.filter(booking => {
+    if (!booking || typeof booking !== 'object') return false;
     const matchesStatus = !statusFilter || statusFilter === 'ALL' || booking.status === statusFilter;
     const searchableFields = [
       booking.id,
