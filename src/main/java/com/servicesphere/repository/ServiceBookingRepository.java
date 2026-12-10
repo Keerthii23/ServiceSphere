@@ -15,6 +15,7 @@ public interface ServiceBookingRepository extends JpaRepository<ServiceBooking, 
     List<ServiceBooking> findByCustomerIdOrderByScheduledAtDesc(Long customerId);
     List<ServiceBooking> findByProviderUserIdOrderByScheduledAtDesc(Long providerUserId);
     Optional<ServiceBooking> findByIdAndCustomerId(Long id, Long customerId);
+    long countByStatus(BookingStatus status);
     boolean existsByProviderIdAndScheduledAtAndStatusIn(
             Long providerId, LocalDateTime scheduledAt, Collection<BookingStatus> statuses);
 }
